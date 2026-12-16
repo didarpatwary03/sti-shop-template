@@ -81,7 +81,7 @@ async function syncFromSheets(){if(!sheetsUrl){sheetsMode="offline";updateBadge(
    const m=mapSheetProducts(rows);DB.categories=m.cats;DB.products=m.prods;save()}
   try{const rs=await fetch(sheetsEndpoint("settings"),{signal:AbortSignal.timeout(15000)});
    if(rs.ok){const st=await rs.json();
-    ["shopName","address","proprietor","phone","email"].forEach(k=>{if(st[k])DB.settings[k]=String(st[k])});
+    ["phone","email"].forEach(k=>{if(st[k])DB.settings[k]=String(st[k])});
     if(st.currency&&String(st.currency).length<=2)DB.settings.currency=String(st.currency);save()}}catch(e){}
   sheetsMode="connected";updateBadge();render();
  }catch(e){sheetsMode="offline";updateBadge()}}
@@ -230,7 +230,7 @@ function admDues(){if(!DB.customers.length)return '<div class="card">কোন�
 window.addPay=cid=>{const v=Number($("pay_"+cid).value)||0;if(v<=0)return;DB.payments.push({id:DB.seq.pay++,cust:cid,amount:v,date:new Date().toISOString()});save();render()};
 function admData(){return '<div class="card"><h3>ব্যাকআপ / রিস্টোর</h3><p class="muted">সব ডেটা এই ব্রাউজারেই থাকে (localStorage)। নিয়মিত ব্যাকআপ ডাউনলোড করে রাখুন।</p>'
  +'<button class="btn" onclick="exportData()">⬇️ JSON ব্যাকআপ ডাউনলোড</button> <label style="display:block;margin-top:12px">রিস্টোর (JSON ফাইল)</label><input type="file" accept=".json" id="impF"><button class="ghost" onclick="importData()">⬆️ রিস্টোর করুন</button>'
- +'<hr><button class="danger" onclick="resetData()">সব ডেটা মুছে নতুন করে শুরু</button></div>'}
+ +'</div>'}
 window.exportData=()=>{const b=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="shop-backup.json";a.click()};
 window.importData=()=>{const f=$("impF").files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{DB=JSON.parse(r.result);save();alert("রিস্টোর হয়েছে ✅");render()}catch(e){alert("ভুল ফাইল")}};r.readAsText(f)};
 window.resetData=()=>{if(confirm("সব ডেটা মুছে যাবে — নিশ্চিত?")){localStorage.removeItem(KEY);DB=seed();save();S.customer=null;S.cart={};render()}};
