@@ -42,10 +42,9 @@ jobs:
           patch("shop-template/index.html", shop_reps)
           patch("shop-template/admin.html", shop_reps)
           patch("shop-template/google-sheets-Code.gs", [
-              ("shopName: 'My Shop',", "shopName: 'STI Electrics',"),
-              ("tagline: 'Your shop, your way',", "tagline: '',"),
-              ("proprietor: 'Shop Owner',", "proprietor: 'জেএম সেলিম',"),
-              ("address: 'Your shop address',", "address: '" + ADDRESS + "',"),
+              ("['shopName', 'My Shop'],", "['shopName', 'STI Electrics'],"),
+              ("['address', 'আপনার দোকানের ঠিকানা এখানে লিখুন'],", "['address', '" + ADDRESS + "'],"),
+              ("['proprietor', 'দোকান মালিকের নাম'],", "['proprietor', 'জেএম সেলিম'],"),
           ])
           patch("shop-template/google-sheets-admin.html", [
               ("<h1>My Shop – অ্যাডমিন প্যানেল</h1>", "<h1>STI Electrics – অ্যাডমিন প্যানেল</h1>"),
