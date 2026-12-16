@@ -1,0 +1,101 @@
+name: Add Customer Profile
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add Customer Profile feature
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          def patch(path, reps):
+              p = pathlib.Path(path)
+              t = p.read_text(encoding="utf-8")
+              for old, new in reps:
+                  n = t.count(old)
+                  if n != 1:
+                      print(f"FAIL {path}: expected 1 occurrence of {old[:90]!r}, found {n}")
+                      sys.exit(1)
+                  t = t.replace(old, new)
+              p.write_text(t, encoding="utf-8")
+              print(f"patched {path}")
+          def patch_all(path, old, new, expected):
+              p = pathlib.Path(path)
+              t = p.read_text(encoding="utf-8")
+              n = t.count(old)
+              if n != expected:
+                  print(f"FAIL {path}: expected {expected} occurrences of {old[:90]!r}, found {n}")
+                  sys.exit(1)
+              p.write_text(t.replace(old, new), encoding="utf-8")
+              print(f"patched-all {path} x{expected}")
+          def patch_opt(path, old, new):
+              p = pathlib.Path(path)
+              t = p.read_text(encoding="utf-8")
+              if t.count(old) != 1:
+                  print(f"WARN {path}: optional patch skipped for {old[:70]!r}")
+                  return
+              p.write_text(t.replace(old, new), encoding="utf-8")
+              print(f"patched-opt {path}")
+          PROFILE_JS = """function fullAddress(c){if(!c)return "";var parts=[c.village||"",c.road||"",c.upazila||"",c.district||""];var a=parts.filter(function(x){return x}).join(", ");return a||c.address||""}
+          function profilePhotoHtml(c,size){size=size||96;if(c&&c.photo){return '<img src="'+c.photo+'" alt="প্রোফাইল ছবি" style="width:'+size+'px;height:'+size+'px;object-fit:cover;border-radius:50%;border:2px solid #0b6b3a">'}return '<span style="display:inline-flex;width:'+size+'px;height:'+size+'px;border-radius:50%;background:#e8f5e9;align-items:center;justify-content:center;font-size:'+Math.round(size/2.5)+'px">👤</span>'}
+          function showProfileEdit(){var c=S.customer;if(!c)return;var el=$("profileEdit");if(!el)return;el.innerHTML='<div class="card"><h3>✏️ প্রোফাইল এডিট করুন</h3><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><span id="pfPreview">'+profilePhotoHtml(c,72)+'</span><label class="ghost" style="cursor:pointer">📷 ছবি যোগ / পরিবর্তন করুন<input id="pfPhoto" type="file" accept="image/*" style="display:none" onchange="previewProfilePhoto(this)"></label></div><input id="pfName" class="inp" value="'+esc(c.name)+'" placeholder="নাম"><input id="pfPhone" class="inp" value="'+esc(c.phone)+'" placeholder="ফোন নম্বর"><input id="pfShop" class="inp" value="'+esc(c.shopName||"")+'" placeholder="দোকানের নাম"><input id="pfVillage" class="inp" value="'+esc(c.village||"")+'" placeholder="গ্রাম / বাজার"><input id="pfRoad" class="inp" value="'+esc(c.road||"")+'" placeholder="রোড / মহল্লা"><input id="pfUpazila" class="inp" value="'+esc(c.upazila||"")+'" placeholder="উপজেলা"><input id="pfDistrict" class="inp" value="'+esc(c.district||"")+'" placeholder="জেলা"><label style="display:block;margin-top:6px">বাকি পরিশোধের শেষ তারিখ (due date)</label><input id="pfDueDate" class="inp" type="date" value="'+esc(c.dueDate||"")+'"><div style="display:flex;gap:8px;margin-top:8px"><button onclick="saveProfile()">💾 সংরক্ষণ করুন</button><button class="ghost" onclick="hideProfileEdit()">বাতিল</button></div></div>';el.scrollIntoView({behavior:"smooth"})}
+          function hideProfileEdit(){var el=$("profileEdit");if(el)el.innerHTML=""}
+          function previewProfilePhoto(input){var f=input.files&&input.files[0];if(!f)return;var r=new FileReader();r.onload=function(e){var img=new Image();img.onload=function(){var max=256;var w=img.width,h=img.height;var s=Math.min(1,max/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);var cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.getContext("2d").drawImage(img,0,0,w,h);window._pfPhoto=cv.toDataURL("image/jpeg",0.8);var pv=$("pfPreview");if(pv)pv.innerHTML='<img src="'+window._pfPhoto+'" alt="প্রোফাইল ছবি" style="width:72px;height:72px;object-fit:cover;border-radius:50%;border:2px solid #0b6b3a">'};img.src=e.target.result};r.readAsDataURL(f)}
+          function saveProfile(){var c=DB.customers.find(function(x){return x.id===S.customer.id});if(!c){alert("কাস্টমার পাওয়া যায়নি");return}var ph=$("pfPhone").value.trim();if(!ph){alert("ফোন নম্বর দিন");return}if(DB.customers.some(function(x){return x.id!==c.id&&x.phone===ph})){alert("এই ফোন নম্বরটি অন্য কাস্টমারের ব্যবহার করা আছে");return}c.name=$("pfName").value.trim()||c.name;c.phone=ph;c.shopName=$("pfShop").value.trim();c.village=$("pfVillage").value.trim();c.road=$("pfRoad").value.trim();c.upazila=$("pfUpazila").value.trim();c.district=$("pfDistrict").value.trim();c.address=fullAddress(c);c.dueDate=$("pfDueDate").value||"";if(window._pfPhoto){c.photo=window._pfPhoto;window._pfPhoto=null}S.customer={id:c.id,name:c.name,phone:c.phone,shopName:c.shopName,address:c.address,photo:c.photo||"",village:c.village,road:c.road,upazila:c.upazila,district:c.district,dueDate:c.dueDate};save();hideProfileEdit();if(sheetsUrl){sheetsPost({action:"updateCustomer",customer:{id:c.id,name:c.name,phone:c.phone,shopName:c.shopName,address:c.address,village:c.village,road:c.road,upazila:c.upazila,district:c.district,dueDate:c.dueDate,photo:(c.photo&&c.photo.length<40000)?c.photo:""}})}render();alert("প্রোফাইল সংরক্ষণ হয়েছে ✅")}
+          """
+          OLD_ACCOUNT = """function viewAccount(){if(S.customer){const c=S.customer;return '<div class="card"><h3>👤 '+esc(c.name)+"</h3><p>"+esc(c.phone)+"<br>"+esc(c.shopName||"")+"<br>"+esc(c.address||"")+'</p><button class="ghost" onclick="logout()">লগআউট</button></div>'}"""
+          NEW_ACCOUNT = """function viewAccount(){if(S.customer){const c=S.customer;const d=dueOf(c.id);const myOrders=DB.orders.filter(o=>o.customerId===c.id).slice().reverse();const dueMsg="আসসালামু আলাইকুম "+c.name+"! STI Electrics থেকে জানাচ্ছি, আপনার মোট বাকি "+money(d)+"। অনুগ্রহ করে বাকি টাকা পরিশোধ করুন। ধন্যবাদ।";return '<div class="card"><h3>👤 কাস্টমার প্রোফাইল</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div>'+profilePhotoHtml(c,96)+'</div><div><h3 style="margin:0">'+esc(c.name)+'</h3><p style="margin:4px 0">'+esc(c.phone)+'<br>'+esc(c.shopName||"")+'<br>'+esc(fullAddress(c))+'</p></div></div><p style="margin:10px 0 0">মোট বাকি (due): <b style="color:#b00020">'+money(d)+'</b>'+(c.dueDate?'<br>বাকি পরিশোধের শেষ তারিখ: <b>'+esc(c.dueDate)+'</b>':'')+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="ghost" href="'+wa(c.phone,dueMsg)+'" target="_blank" rel="noopener" style="background:#25D366;color:#fff;border-color:#25D366">💬 WhatsApp-এ বাকির মেসেজ পাঠান</a><button class="ghost" onclick="showProfileEdit()">✏️ প্রোফাইল এডিট করুন</button><button class="ghost" onclick="logout()">লগআউট</button></div></div><div id="profileEdit"></div><div class="card"><h3>📦 অর্ডার হিস্ট্রি</h3>'+(myOrders.length?myOrders.map(o=>'<div style="border-top:1px solid #eee;padding:8px 0"><b>'+esc(o.no||o.id)+'</b> • '+esc(o.date||"")+' • '+esc(o.status||"")+'<br>'+o.items.map(i=>esc(i.name)+' × '+i.qty).join(", ")+'<br>মোট: <b>'+money(o.total)+'</b> • জমা: '+money(o.paid||0)+' • বাকি: '+money((o.total||0)-(o.paid||0))+'</div>').join(""):'<p>এখনো কোনো অর্ডার নেই।</p>')+'</div>'}"""
+          UPDATE_CUSTOMER_GS = """function updateCustomer(c) {
+          var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Customers');
+          var row = sheet.getLastRow() > 1 ? findRowByCol('Customers', 2, c.phone) : -1;
+          if (row > 0) {
+          sheet.getRange(row, 1, 1, 4).setValues([[c.name || '', c.phone || '', c.shopName || '', c.district || '']]);
+          sheet.getRange(row, 9, 1, 5).setValues([[c.photo || '', c.village || '', c.road || '', c.upazila || '', c.dueDate || '']]);
+          } else {
+          sheet.appendRow([c.name || '', c.phone || '', c.shopName || '', c.district || '', 'Retail', 0, 0, 0, c.photo || '', c.village || '', c.road || '', c.upazila || '', c.dueDate || '']);
+          }
+          return { ok: true, phone: c.phone };
+          }
+          """
+          for f in ["shop-template/index.html", "shop-template/admin.html"]:
+              patch(f, [
+                  ("function viewAccount(){", PROFILE_JS + "function viewAccount(){"),
+                  (OLD_ACCOUNT, NEW_ACCOUNT),
+                  ('DB.customers.push({id:DB.seq.cust++,name:$("rgN").value.trim(),phone:ph,pass:$("rgW").value,shopName:$("rgS").value.trim(),address:$("rgA").value.trim()});', 'DB.customers.push({id:DB.seq.cust++,name:$("rgN").value.trim(),phone:ph,pass:$("rgW").value,shopName:$("rgS").value.trim(),address:$("rgA").value.trim(),photo:"",village:"",road:"",upazila:"",district:"",dueDate:""});'),
+                  ('</small></td><td>'+money(d)+'</td><td>', '</small></td><td>'+money(d)+'</td><td>'+(c.dueDate?esc(c.dueDate):"—")+'</td><td>'),
+                  ('<tr><th>কাস্টমার</th><th>বাকি</th><th>অ্যাকশন</th></tr>', '<tr><th>কাস্টমার</th><th>বাকি</th><th>বাকি পরিশোধের তারিখ</th><th>অ্যাকশন</th></tr>'),
+              ])
+              patch_all(f, 'S.customer={id:c.id,name:c.name,phone:c.phone,shopName:c.shopName,address:c.address};', 'S.customer={id:c.id,name:c.name,phone:c.phone,shopName:c.shopName,address:c.address,photo:c.photo||"",village:c.village||"",road:c.road||"",upazila:c.upazila||"",district:c.district||"",dueDate:c.dueDate||""};', 2)
+          patch("shop-template/google-sheets-Code.gs", [
+              ("Customers: ['Name', 'Phone', 'Shop Name', 'District', 'Type', 'Total Purchases ৳', 'Total Paid ৳', 'Due ৳'],", "Customers: ['Name', 'Phone', 'Shop Name', 'District', 'Type', 'Total Purchases ৳', 'Total Paid ৳', 'Due ৳', 'Photo', 'Village/Bazar', 'Road', 'Upazila', 'Due Date'],"),
+              ("function doPost(e) {", UPDATE_CUSTOMER_GS + "function doPost(e) {"),
+              ("else if (body.action === 'updateProduct') out = updateProduct(body.id, body.wholesale, body.retail, body.stock, body.status);", "else if (body.action === 'updateProduct') out = updateProduct(body.id, body.wholesale, body.retail, body.stock, body.status);\n  else if (body.action === 'updateCustomer') out = updateCustomer(body.customer);"),
+          ])
+          patch_opt("shop-template/google-sheets-Code.gs", "totalPaid: r[6], due: r[7]", "totalPaid: r[6], due: r[7], photo: r[8] || '', village: r[9] || '', road: r[10] || '', upazila: r[11] || '', dueDate: r[12] || ''")
+          print("done")
+          PY
+      - name: Verify profile feature and JS syntax
+        run: |
+          grep -n "showProfileEdit\|profilePhotoHtml\|fullAddress\|pfPhoto\|updateCustomer" shop-template/index.html | head -20
+          grep -n "updateCustomer" shop-template/google-sheets-Code.gs
+          python3 - <<'PY'
+          import re, pathlib, subprocess
+          for f in ["shop-template/index.html", "shop-template/admin.html"]:
+              t = pathlib.Path(f).read_text(encoding="utf-8")
+              scripts = re.findall(r"<script>(.*?)</script>", t, re.S)
+              assert scripts, f
+              pathlib.Path("/tmp/check.js").write_text(scripts[-1], encoding="utf-8")
+              subprocess.run(["node", "--check", "/tmp/check.js"], check=True)
+              print("JS syntax OK:", f)
+          PY
+      - name: Commit profile changes
+        run: |
+          git config user.name "stielectronics231-cloud"
+          git config user.email "stielectronics231@gmail.com"
+          git add shop-template/index.html shop-template/admin.html shop-template/google-sheets-Code.gs
+          git diff --cached --quiet || git commit -m "Add full Customer Profile: photo, address, order history, due and due date, WhatsApp"
+          git push
