@@ -130,7 +130,7 @@ jobs:
                   '<p><a href="https://wa.me/8801722462475" target="_blank" rel="noopener">💬 WhatsApp-এ যোগাযোগ করুন</a> • 📞 01722462475</p>'
                   '</footer><nav id="bottomNav"></nav>')
           idx = patch(idx, r'''<main id="app"></main><nav id="bottomNav"></nav>''', foot, 1, "index:footer")
-          idx = patch(idx, RESET_BTN_OLD, r''+'</div>'}''', 1, "index:reset-btn-gone")
+          idx = patch(idx, RESET_BTN_OLD, "+'</div>}'", 1, "index:reset-btn-gone")
           idx = patch(idx, RESET_OLD, RESET_STUB, 1, "index:reset-stub")
           idx = patch(idx, r'''render(); syncFromSheets();''', r'''render(); syncFromSheets(); fetchCustomerDue();''', 1, "index:init")
           save("shop-template/index.html", idx)
@@ -141,7 +141,7 @@ jobs:
           adm = patch(adm, PROFILE_OLD, PROFILE_NEW, 1, "admin:profile")
           adm = patch(adm, NAV_OLD, r'''const items=[["admin","⚙️ অ্যাডমিন"]];''', 1, "admin:nav")
           adm = patch(adm, RENDER_OLD, r'''a.innerHTML=viewAdmin();bindImages()}''', 1, "admin:render")
-          adm = patch(adm, RESET_BTN_OLD, r''+'</div>'}''', 1, "admin:reset-btn-gone")
+          adm = patch(adm, RESET_BTN_OLD, "+'</div>}'", 1, "admin:reset-btn-gone")
           adm = patch(adm, RESET_OLD, RESET_STUB, 1, "admin:reset-stub")
           adm = patch(adm, r'''render(); syncFromSheets();''', r'''if(location.hash==="#add-product"){S.atab="products";S.showNewProd=true} render(); syncFromSheets(); fetchCustomerDue();''', 1, "admin:init")
           save("shop-template/admin.html", adm)
