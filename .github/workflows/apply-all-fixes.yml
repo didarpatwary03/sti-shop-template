@@ -1,0 +1,269 @@
+name: Apply all STI fixes
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Sync with main before patching
+        run: git pull --rebase origin main
+      - name: Rename Sutr robot image
+        run: |
+          if [ -f "shop-template/brand/c5586dc14882410dbdece510837180d14ba8dd6155c415725b46dc728a18f182.jpg" ]; then
+            git mv "shop-template/brand/c5586dc14882410dbdece510837180d14ba8dd6155c415725b46dc728a18f182.jpg" shop-template/brand/sutr-robot.jpg
+            echo "renamed robot image to sutr-robot.jpg"
+          else
+            echo "robot image already named or missing"
+          fi
+      - name: Patch files
+        run: |
+          python3 - <<'PYEOF'
+          import json, sys
+          from urllib.parse import quote as urlq
+          def patch(text, old, new, count=1, name=""):
+              n = text.count(old)
+              if n != count:
+                  raise SystemExit("PATCH FAIL [%s]: expected %d, found %d: %r" % (name, count, n, old[:160]))
+              return text.replace(old, new)
+          def patch_opt(text, old, new, name=""):
+              n = text.count(old)
+              if n == 0:
+                  print("PATCH SKIP [%s]: not found" % name)
+                  return text
+              if n != 1:
+                  raise SystemExit("PATCH FAIL [%s]: expected 1, found %d" % (name, n))
+              return text.replace(old, new)
+          def load(p):
+              with open(p, encoding="utf-8") as f:
+                  return f.read()
+          def save(p, t):
+              with open(p, "w", encoding="utf-8") as f:
+                  f.write(t)
+          SHARED = [
+              (r'''<title>আমার দোকান — Shop Template</title>''', r'''<title>STI Electrics — Shop</title>''', 1, "title"),
+              (r'''<h1 id="shopName">আমার দোকান</h1>''', r'''<h1 id="shopName">STI Electrics</h1>''', 1, "h1"),
+              (r'''<div class="sub" id="shopMeta">আপনার স্লোগান এখানে</div>''', r'''<div class="sub" id="shopMeta">প্রোপ্রাইটর: জেএম সেলিম • মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা</div>''', 1, "shopMeta"),
+              (r'''.logo{width:52px;height:52px;''', r'''.logo{width:132px;height:52px;''', 1, "logo-css-w"),
+              (r'''.logo img{width:100%;height:100%;object-fit:cover}''', r'''.logo img{width:100%;height:100%;object-fit:contain;background:#fff}''', 1, "logo-css-img"),
+              (r'''shopName:"আমার দোকান"''', r'''shopName:"STI Electrics"''', 1, "seed-shopName"),
+              (r'''tagline:"আপনার স্লোগান এখানে লিখুন"''', r'''tagline:"ইলেকট্রিক পণ্যের বিশ্বস্ত দোকান"''', 1, "seed-tagline"),
+              (r'''proprietor:"দোকান মালিকের নাম"''', r'''proprietor:"জেএম সেলিম"''', 1, "seed-proprietor"),
+              (r'''address:"দোকানের ঠিকানা এখানে লিখুন"''', r'''address:"মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা"''', 1, "seed-address"),
+              (r'''phone:"",whatsapp:"",email:""''', r'''phone:"01722462475",whatsapp:"8801722462475",email:""''', 1, "seed-phone"),
+              (r'''logo:"brand/logo.png"''', r'''logo:"brand/sti-logo.png"''', 1, "seed-logo"),
+              (r'''const save=()=>{localStorage.setItem(KEY,JSON.stringify(DB))};''', r'''const save=()=>{localStorage.setItem(KEY,JSON.stringify(DB))};
+          function needAdmin(){if(S.admin)return true;alert("এই কাজের জন্য অ্যাডমিন লগইন লাগবে");return false}
+          const validPhone=p=>/^01[3-9]\d{8}$/.test(String(p||"").replace(/[\s-]/g,""));
+          function sheetsPostAdmin(body){if(!S.admin)return Promise.reject(new Error("admin only"));return sheetsPost(body)}''', 1, "helpers"),
+              (r'''let sheetsUrl=localStorage.getItem(SHEETS_KEY)||"";''', r'''const DEFAULT_SHEETS_URL="https://script.google.com/macros/s/AKfycbzwIXEWRXRuf8IEU6p_WIUMkKFaD4yOjLikrMACZQ8u8J3ahOiDgV2FAhyTtebvBJ0/exec";
+          let sheetsUrl=localStorage.getItem(SHEETS_KEY)||DEFAULT_SHEETS_URL;''', 1, "default-sheets-url"),
+              (r'''["shopName","address","proprietor","phone","email"].forEach(k=>{if(st[k])DB.settings[k]=String(st[k])});''', r'''["phone","email"].forEach(k=>{if(st[k])DB.settings[k]=String(st[k])});''', 1, "settings-allowlist"),
+              (r'''el.innerHTML='<span style="color:var(--accent)">✅ সংযুক্ত — Google Sheet-এর সাথে সংযোগ হয়েছে</span>';''', r'''el.innerHTML='<span style="color:var(--accent)">✅ সংযুক্ত — Google Sheet-এর সাথে সংযোগ হয়েছে</span>';sheetsUrl=url;localStorage.setItem(SHEETS_KEY,url);updateBadge();syncFromSheets();''', 1, "testSheets-persist"),
+              (r'''<div class="row"><button class="ghost" onclick="chgQty('+p.id+',-1)">−</button><b>'+(S.cart[p.id]||0)+'</b><button class="btn" onclick="chgQty('+p.id+',1)">+ যোগ</button></div></div>''', r'''<div class="row"><button class="ghost" data-id="'+p.id+'" onclick="chgQty(this.dataset.id,-1)">−</button><b>'+(S.cart[p.id]||0)+'</b><button class="btn" data-id="'+p.id+'" onclick="chgQty(this.dataset.id,1)">+ যোগ</button></div></div>''', 1, "chgQty-buttons"),
+              (r'''<button class="btn" style="width:100%" onclick="saveProd('+p.id+')">💾 সেভ</button>''', r'''<button class="btn" style="width:100%" data-id="'+p.id+'" onclick="saveProd(this.dataset.id)">💾 সেভ</button>''', 1, "prodForm-save-btn"),
+              (r'''(p.id?'<button class="danger" style="width:100%;margin-top:8px" onclick="delProd('+p.id+')">ডিলিট</button>':"")''', r'''(p.id?'<button class="danger" style="width:100%;margin-top:8px" data-id="'+p.id+'" onclick="delProd(this.dataset.id)">ডিলিট</button>':"")''', 1, "prodForm-del-btn"),
+              (r'''window.saveProd=id=>{const P="p"+id+"_";''', r'''window.saveProd=id=>{if(!needAdmin())return;id=String(id);const P="p"+id+"_";''', 1, "saveProd-guard"),
+              (r'''let p=DB.products.find(x=>x.id===id); const data=''', r'''let p=DB.products.find(x=>String(x.id)===String(id)); const data=''', 1, "saveProd-find"),
+              (r'''img:(window._imgTmp["prod_"+id]||((p)=>p.img)(DB.products.find(x=>x.id===id)||{}))};''', r'''img:(window._imgTmp["prod_"+id]||(p?p.img:""))};''', 1, "saveProd-img"),
+              (r''' if(!data.name){alert("নাম দিন");return}''', r''' if(!data.name){alert("নাম দিন");return} if(data.wholesale<0||data.retail<0||data.stock<0){alert("দাম/স্টক ০ বা তার বেশি হতে হবে");return} const catName=(DB.categories.find(c=>c.id===data.cat)||{}).name||"অন্যান্য";const st=data.active?"In Stock":"Out of Stock";''', 1, "saveProd-validate"),
+              (r''' if(id){Object.assign(DB.products.find(x=>x.id===id),data);alert("সেভ হয়েছে ✅");render();} else{DB.products.push({id:DB.seq.prod++,...data});save();alert("সেভ হয়েছে ✅");render();}};''', r''' if(id&&id!=="0"&&p){Object.assign(p,data);save();if(sheetsUrl)sheetsPostAdmin({action:"updateProduct",id:id,wholesale:data.wholesale,retail:data.retail,stock:data.stock,status:st,name:data.name,category:catName}).catch(()=>{});alert("সেভ হয়েছে ✅");render();} else{let mx=0;DB.products.forEach(x=>{const m=/^P(\d+)$/.exec(String(x.id||""));if(m)mx=Math.max(mx,Number(m[1]))});const nid="P"+String(mx+1).padStart(3,"0");DB.products.push({id:nid,...data});save();if(sheetsUrl)sheetsPostAdmin({action:"addProduct",product:{id:nid,name:data.name,category:catName,wholesale:data.wholesale,retail:data.retail,minQty:1,stock:data.stock,status:st}}).catch(()=>{});alert("সেভ হয়েছে ✅");render();}};''', 1, "saveProd-tail"),
+              (r'''window.delProd=id=>{if(confirm("প্রোডাক্ট ডিলিট করবেন?")){DB.products=DB.products.filter(x=>x.id!==id);save();render()}};''', r'''window.delProd=id=>{if(!needAdmin())return;if(confirm("প্রোডাক্ট ডিলিট করবেন?")){DB.products=DB.products.filter(x=>String(x.id)!==String(id));save();if(sheetsUrl)sheetsPostAdmin({action:"deleteProduct",id:String(id)}).catch(()=>{});render()}};''', 1, "delProd"),
+              (r'''window.saveSettings=()=>{''', r'''window.saveSettings=()=>{if(!needAdmin())return;''', 1, "guard-saveSettings"),
+              (r'''window.addCat=()=>{''', r'''window.addCat=()=>{if(!needAdmin())return;''', 1, "guard-addCat"),
+              (r'''window.saveCat=id=>{''', r'''window.saveCat=id=>{if(!needAdmin())return;''', 1, "guard-saveCat"),
+              (r'''window.delCat=id=>{''', r'''window.delCat=id=>{if(!needAdmin())return;''', 1, "guard-delCat"),
+              (r'''window.setStatus=id=>{''', r'''window.setStatus=id=>{if(!needAdmin())return;''', 1, "guard-setStatus"),
+              (r'''window.addPay=cid=>{''', r'''window.addPay=cid=>{if(!needAdmin())return;''', 1, "guard-addPay"),
+              (r'''window.exportData=()=>{''', r'''window.exportData=()=>{if(!needAdmin())return;''', 1, "guard-exportData"),
+              (r'''window.importData=()=>{''', r'''window.importData=()=>{if(!needAdmin())return;''', 1, "guard-importData"),
+              (r'''window.saveSheetsUrl=()=>{''', r'''window.saveSheetsUrl=()=>{if(!needAdmin())return;''', 1, "guard-saveSheetsUrl"),
+              (r'''window.testSheets=async()=>{''', r'''window.testSheets=async()=>{if(!needAdmin())return;''', 1, "guard-testSheets"),
+              (r'''window.useBrandLogo=()=>{DB.settings.logo="brand/logo.png";save();alert("ডিফল্ট ব্র্যান্ড লোগো ব্যবহার হচ্ছে ✅");render()};''', r'''window.useBrandLogo=()=>{if(!needAdmin())return;DB.settings.logo="brand/sti-logo.png";save();alert("ডিফল্ট ব্র্যান্ড লোগো ব্যবহার হচ্ছে ✅");render()};''', 1, "useBrandLogo"),
+              (r'''🖼️ ডিফল্ট ব্র্যান্ড লোগো ব্যবহার করুন (brand/logo.png)''', r'''🖼️ ডিফল্ট ব্র্যান্ড লোগো ব্যবহার করুন (brand/sti-logo.png)''', 1, "brandLogo-btn-text"),
+              (r'''DB.payments.slice().reverse().slice(0,20)''', r'''DB.payments.slice().reverse()''', 1, "no-slice-cap"),
+              (r'''<label>পাসওয়ার্ড (প্রথমবার: admin123)</label>''', r'''<label>পাসওয়ার্ড</label>''', 1, "admin-login-label"),
+              (r'''window.atab=t=>{S.atab=t;render()};''', r'''window.atab=t=>{S.atab=t;render()};window.toggleNewProd=()=>{S.showNewProd=!S.showNewProd;render()};''', 1, "toggleNewProd"),
+              (r'''function admProds(){return prodForm(null)+DB.products.map(p=>prodForm(p)).join("")}''', r'''function admProds(){return '<div class="card"><button class="btn" style="width:100%" onclick="toggleNewProd()">➕ নতুন প্রোডাক্ট যোগ করুন</button></div>'+(S.showNewProd?prodForm(null):"")+DB.products.map(p=>prodForm(p)).join("")}''', 1, "admProds-button"),
+              (r'''<br><span class=\"muted\">"+esc(c.phone)+"</span></td>''', r'''<br><span class=\"muted\">"+esc(c.phone)+"</span>"+(c.dueDate?"<br><span class=\"muted\">⏰ পরিশোধের শেষ তারিখ: "+esc(c.dueDate)+"</span>":"")+"</td>''', 1, "admDues-dueDate"),
+              (r'''window.placeOrder=()=>{if(!S.customer){alert("অর্ডারের আগে অ্যাকাউন্ট ট্যাবে লগইন/রেজিস্টার করুন");S.tab="account";render();return}''', r'''window.placeOrder=()=>{if(!S.customer){alert("অর্ডারের আগে অ্যাকাউন্ট ট্যাবে লগইন/রেজিস্টার করুন");S.tab="account";render();return} if(!validPhone(S.customer.phone||"")){alert("সঠিক মোবাইল নম্বর দিন");S.tab="account";render();return}''', 1, "placeOrder-phone"),
+              (r'''const it=cartItems(),tot=it.reduce((s,x)=>s+x.price*x.q,0),m=$("payM").value,r=$("payR").value.trim();''', r'''const it=cartItems(),tot=it.reduce((s,x)=>s+x.price*x.q,0),m=$("payM").value,r=$("payR").value.trim();if(!it.length||tot<=0){alert("কার্ট খালি — আগে পণ্য যোগ করুন");return}''', 1, "placeOrder-total"),
+              (r'''if($("rgW").value.length<4){$("rgE").innerHTML='<span class="err">পাসওয়ার্ড কমপক্ষে ৪ অক্ষর হতে হবে</span>';return}''', r'''if(!validPhone(ph)){$("rgE").innerHTML='<span class="err">সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (01XXXXXXXXX)</span>';return} if($("rgW").value.length<4){$("rgE").innerHTML='<span class="err">পাসওয়ার্ড কমপক্ষে ৪ অক্ষর হতে হবে</span>';return}''', 1, "register-phone"),
+              (r'''const c={id:DB.seq.cust++,name:$("rgN").value.trim(),phone:ph,pass:$("rgW").value,shopName:$("rgS").value.trim(),address:$("rgA").value.trim()};''', r'''const c={id:DB.seq.cust++,name:$("rgN").value.trim(),phone:ph,pass:$("rgW").value,shopName:$("rgS").value.trim(),address:$("rgA").value.trim(),photo:"",village:"",road:"",upazila:"",district:"",dueDate:""};''', 1, "register-fields"),
+              (r'''S.customer={id:c.id,name:c.name,phone:c.phone,shopName:c.shopName,address:c.address};''', r'''S.customer={id:c.id,name:c.name,phone:c.phone,shopName:c.shopName,address:c.address,photo:c.photo||"",village:c.village||"",road:c.road||"",upazila:c.upazila||"",district:c.district||"",dueDate:c.dueDate||""};''', 2, "customer-subset"),
+              (r'''localStorage.setItem(KEY+"_cust",JSON.stringify(S.customer));render()};''', r'''localStorage.setItem(KEY+"_cust",JSON.stringify(S.customer));render();fetchCustomerDue()};''', 2, "login-register-fetchDue"),
+          ]
+          PROFILE_OLD = r'''function viewAccount(){if(S.customer){const c=S.customer;return '<div class="card"><h3>👤 '+esc(c.name)+"</h3><p>"+esc(c.phone)+"<br>"+esc(c.shopName||"")+"<br>"+esc(c.address||"")+'</p><button class="ghost" onclick="logout()">লগআউট</button></div>'}'''
+          PROFILE_NEW = r'''function custSheetPayload(c){const p={phone:c.phone,name:c.name,shopName:c.shopName||"",district:c.district||"",village:c.village||"",road:c.road||"",upazila:c.upazila||"",dueDate:c.dueDate||""};if(c.photo&&c.photo.length<=45000)p.photo=c.photo;return p}
+          window.setProfilePhoto=inp=>{const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const c=S.customer;if(!c)return;c.photo=r.result;const prev=$("pfPhotoPrev");if(prev){prev.src=r.result;prev.style.display=""}const full=DB.customers.find(x=>x.id===c.id);if(full){full.photo=r.result;save()}localStorage.setItem(KEY+"_cust",JSON.stringify(S.customer));if(sheetsUrl)sheetsPost({action:"updateCustomer",customer:Object.assign({oldPhone:c.phone},custSheetPayload(c))}).catch(()=>{})};r.readAsDataURL(f)};
+          window.saveProfile=()=>{const c=S.customer;if(!c)return;const oldPh=c.phone;const ph=$("pfPhone").value.trim();if(!validPhone(ph)){alert("সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (01XXXXXXXXX)");return}const up={name:$("pfName").value.trim(),phone:ph,shopName:$("pfShop").value.trim(),address:$("pfAddress").value.trim(),village:$("pfVillage").value.trim(),road:$("pfRoad").value.trim(),upazila:$("pfUpazila").value.trim(),district:$("pfDistrict").value.trim(),dueDate:$("pfDueDate").value};if(!up.name){alert("নাম দিন");return}Object.assign(c,up);const full=DB.customers.find(x=>x.id===c.id);if(full)Object.assign(full,up);save();localStorage.setItem(KEY+"_cust",JSON.stringify(S.customer));if(sheetsUrl)sheetsPost({action:"updateCustomer",customer:Object.assign({oldPhone:oldPh},custSheetPayload(c))}).catch(()=>{});alert("প্রোফাইল সেভ হয়েছে ✅");render()};
+          async function fetchCustomerDue(){if(!S.customer||!sheetsUrl)return;try{const res=await fetch(sheetsEndpoint("due")+"&phone="+encodeURIComponent(S.customer.phone),{signal:AbortSignal.timeout(15000)});if(!res.ok)return;const d=await res.json();const row=d&&d.customers&&d.customers[0];if(row&&row.dueDate&&!S.customer.dueDate){S.customer.dueDate=row.dueDate;const full=DB.customers.find(x=>x.id===S.customer.id);if(full)full.dueDate=row.dueDate;save();localStorage.setItem(KEY+"_cust",JSON.stringify(S.customer));render()}}catch(e){}}
+          function profileHTML(c){const myOrders=DB.orders.filter(o=>o.cust===c.id).slice().reverse();const d=dueOf(c.id);const waMsg="আসসালামু আলাইকুম, "+c.name+" — আপনার মোট বাকি "+money(d)+"। অনুগ্রহ করে পরিশোধ করুন — STI Electrics";return '<div class="card"><h3>👤 আমার প্রোফাইল</h3>'+(c.photo?'<img id="pfPhotoPrev" src="'+c.photo+'" style="width:90px;height:90px;object-fit:cover;border-radius:50%">':'<img id="pfPhotoPrev" src="" style="width:90px;height:90px;object-fit:cover;border-radius:50%;display:none">')+'<label>প্রোফাইল ছবি (বদলাতে চাইলে নতুন ছবি দিন)</label><input type="file" accept="image/*" onchange="setProfilePhoto(this)">'+'<label>নাম</label><input id="pfName" value="'+esc(c.name||"")+'">'+'<label>মোবাইল</label><input id="pfPhone" value="'+esc(c.phone||"")+'">'+'<label>দোকানের নাম</label><input id="pfShop" value="'+esc(c.shopName||"")+'">'+'<label>গ্রাম / বাজার</label><input id="pfVillage" value="'+esc(c.village||"")+'">'+'<label>রোড</label><input id="pfRoad" value="'+esc(c.road||"")+'">'+'<label>উপজেলা</label><input id="pfUpazila" value="'+esc(c.upazila||"")+'">'+'<label>জেলা</label><input id="pfDistrict" value="'+esc(c.district||"")+'">'+'<label>পূর্ণ ঠিকানা</label><input id="pfAddress" value="'+esc(c.address||"")+'">'+'<label>বাকি পরিশোধের শেষ তারিখ</label><input id="pfDueDate" type="date" value="'+esc(c.dueDate||"")+'">'+'<button class="btn" style="width:100%" onclick="saveProfile()">💾 প্রোফাইল সেভ করুন</button></div>'+'<div class="card"><h3>💰 মোট বাকি</h3><p>মোট বাকি: <b>'+money(d)+'</b></p>'+(c.dueDate?'<p>পরিশোধের শেষ তারিখ: <b>'+esc(c.dueDate)+'</b></p>':"")+'<a class="btn" style="display:block;text-align:center" href="'+wa(c.phone,waMsg)+'" target="_blank">💬 WhatsApp-এ যোগাযোগ করুন</a></div>'+'<div class="card"><h3>🛍️ আমার অর্ডার</h3>'+(myOrders.length?myOrders.map(o=>"<p><b>#"+o.id+"</b> • "+new Date(o.date).toLocaleString("bn-BD")+"<br>"+o.items.map(i=>esc(i.name)+" × "+i.qty).join(", ")+"<br>মোট "+money(o.total)+" • অবস্থা: "+(ST[o.status]||o.status)+"</p>").join(""):"<p>এখনো কোনো অর্ডার নেই</p>")+'</div>'+'<div class="card"><button class="ghost" onclick="logout()">লগআউট</button></div>'}
+          function viewAccount(){if(S.customer){return profileHTML(S.customer)}'''
+          NAV_OLD = r'''const items=[["shop","🏪 দোকান"],["cart","🛒 কার্ট ("+Object.keys(S.cart).length+")"],["orders","📦 অর্ডার"],["account","👤 অ্যাকাউন্ট"],["admin","⚙️ অ্যাডমিন"]];'''
+          RENDER_OLD = r'''if(S.tab==="shop")a.innerHTML=viewShop();else if(S.tab==="cart")a.innerHTML=viewCart(); else if(S.tab==="orders")a.innerHTML=viewOrders();else if(S.tab==="account")a.innerHTML=viewAccount(); else a.innerHTML=viewAdmin();bindImages()}'''
+          RESET_OLD = r'''window.resetData=()=>{if(confirm("সব ডেটা মুছে যাবে — নিশ্চিত?")){localStorage.removeItem(KEY);DB=seed();save();S.customer=null;S.cart={};render()}};'''
+          RESET_BTN_OLD = r'''+'<hr><button class="danger" onclick="resetData()">সব ডেটা মুছে নতুন করে শুরু</button></div>'}'''
+          idx = load("shop-template/index.html")
+          for old, new, count, name in SHARED:
+              idx = patch(idx, old, new, count, "index:" + name)
+          idx = patch(idx, PROFILE_OLD, PROFILE_NEW, 1, "index:profile")
+          idx = patch(idx, NAV_OLD, r'''const items=[["shop","🏪 দোকান"],["cart","🛒 কার্ট ("+Object.keys(S.cart).length+")"],["orders","📦 অর্ডার"],["account","👤 অ্যাকাউন্ট"]];''', 1, "index:nav")
+          idx = patch(idx, RENDER_OLD, r'''if(S.tab==="admin"){location.href="admin.html";return} if(S.tab==="shop")a.innerHTML=viewShop();else if(S.tab==="cart")a.innerHTML=viewCart(); else if(S.tab==="orders")a.innerHTML=viewOrders();else if(S.tab==="account")a.innerHTML=viewAccount(); else a.innerHTML=viewShop();bindImages()}''', 1, "index:render")
+          idx = patch(idx, r'''+DB.categories.map(c=>'<button class="chip '+(S.cat===c.id?"on":"")+'" onclick="setCat('+c.id+')">'+esc(c.name)+'</button>').join("")+'</div>'''', r'''+DB.categories.map(c=>'<button class="chip '+(S.cat===c.id?"on":"")+'" onclick="setCat('+c.id+')">'+esc(c.name)+'</button>').join("")+'</div>'+(S.admin?'<a class="btn" style="display:block;text-align:center;margin:10px 0" href="admin.html#add-product">➕ নতুন প্রোডাক্ট যোগ করুন</a>':"")''', 1, "index:shop-add-btn")
+          idx = patch(idx, r'''nav button{flex:1;background:none;border:0;padding:12px 4px;font-size:13px;color:var(--muted);cursor:pointer}''', r'''nav button{flex:1;background:none;border:0;padding:12px 4px;font-size:13px;color:var(--muted);cursor:pointer}
+          .sitefoot{max-width:760px;margin:0 auto;padding:10px 14px 96px;text-align:center;font-size:12px;color:var(--muted)}
+          .sitefoot a{color:var(--accent)}
+          .sitefoot .sutr-robot{width:34px;height:34px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:cover}''', 1, "index:foot-css")
+          wa_ad = "https://wa.me/8801722462475?text=" + urlq("আসসালামু আলাইকুম, আমার দোকানের জন্য এরকম অ্যাপ চাই", safe="")
+          foot = ('<main id="app"></main><footer class="sitefoot">'
+                  '<p><img class="sutr-robot" src="brand/sutr-robot.jpg" alt="Sutr AI">'
+                  '<span><b>Sutr AI</b> — Human + AI Agent Social Messenger<br>'
+                  'আপনার দোকানের জন্য এরকম অ্যাপ চান? '
+                  '<a href="' + wa_ad + '" target="_blank" rel="noopener">যোগাযোগ করুন</a></span></p>'
+                  '<p><a href="https://wa.me/8801722462475" target="_blank" rel="noopener">💬 WhatsApp-এ যোগাযোগ করুন</a> • 📞 01722462475</p>'
+                  '</footer><nav id="bottomNav"></nav>')
+          idx = patch(idx, r'''<main id="app"></main><nav id="bottomNav"></nav>''', foot, 1, "index:footer")
+          idx = patch(idx, RESET_BTN_OLD, r''+'</div>'}''', 1, "index:reset-btn-gone")
+          idx = patch(idx, RESET_OLD, r'''window.resetData=()=>{alert("সব ডেটা মোছা বন্ধ আছে — Google Sheet-ই আসল তথ্য। প্রয়োজনে অ্যাডমিন প্যানেলের ব্যাকআপ ব্যবহার করুন");};''', 1, "index:reset-stub")
+          idx = patch(idx, r'''render(); syncFromSheets();''', r'''render(); syncFromSheets(); fetchCustomerDue();''', 1, "index:init")
+          save("shop-template/index.html", idx)
+          print("index.html patched")
+          adm = load("shop-template/admin.html")
+          for old, new, count, name in SHARED:
+              adm = patch(adm, old, new, count, "admin:" + name)
+          adm = patch(adm, PROFILE_OLD, PROFILE_NEW, 1, "admin:profile")
+          adm = patch(adm, NAV_OLD, r'''const items=[["admin","⚙️ অ্যাডমিন"]];''', 1, "admin:nav")
+          adm = patch(adm, RENDER_OLD, r'''a.innerHTML=viewAdmin();bindImages()}''', 1, "admin:render")
+          adm = patch(adm, RESET_BTN_OLD, r'''+'<hr><div style="border:1px solid var(--danger);border-radius:10px;padding:10px"><b>⚠️ সব ডেটা মোছা (শুধু অ্যাডমিন)</b><p class="muted">এই ব্রাউজারের সব ডেটা মুছে নতুন করে শুরু হবে। Google Sheet-এর তথ্য মুছবে না — পরের বার Sheet থেকে আবার আসবে। মুছতে চাইলে নিচে <b>মুছে ফেলুন</b> লিখুন।</p><input id="resetConfirm" placeholder="মুছে ফেলুন লিখুন"><button class="danger" style="width:100%;margin-top:8px" onclick="resetData()">সব ডেটা মুছে নতুন করে শুরু</button></div></div>'}''', 1, "admin:reset-btn-typed")
+          adm = patch(adm, RESET_OLD, r'''window.resetData=()=>{if(!needAdmin())return;const w=(($("resetConfirm")||{}).value||"").trim();if(w!=="মুছে ফেলুন"){alert("সব ডেটা মুছতে চাইলে উপরের বাক্সে 'মুছে ফেলুন' লিখে তারপর বোতাম চাপুন");return}localStorage.removeItem(KEY);DB=seed();save();S.customer=null;S.cart={};render()};''', 1, "admin:reset-typed")
+          adm = patch(adm, r'''render(); syncFromSheets();''', r'''if(location.hash==="#add-product"){S.atab="products";S.showNewProd=true} render(); syncFromSheets(); fetchCustomerDue();''', 1, "admin:init")
+          save("shop-template/admin.html", adm)
+          print("admin.html patched")
+          CODEGS = [
+              (r'''['shopName','My Shop'],''', r'''['shopName','STI Electrics'],''', 1, "gs-shopName"),
+              (r'''['address','আপনার দোকানের ঠিকানা এখানে লিখুন'],''', r'''['address','মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা'],''', 1, "gs-address"),
+              (r'''['proprietor','দোকান মালিকের নাম'],''', r'''['proprietor','জেএম সেলিম'],''', 1, "gs-proprietor"),
+              (r'''['phone',''],''', r'''['phone','01722462475'],
+          ['whatsapp','8801722462475'],''', 1, "gs-phone"),
+              (r'''Customers: ['Name','Phone','Shop Name','District','Type','Total Purchases ৳','Total Paid ৳','Due ৳'],''', r'''Customers: ['Name','Phone','Shop Name','District','Type','Total Purchases ৳','Total Paid ৳','Due ৳','Photo','Village','Road','Upazila','Due Date'],''', 1, "gs-cust-headers"),
+              (r'''return { name: r[0], phone: r[1], shop: r[2], district: r[3], type: r[4], totalPurchases: r[5], totalPaid: r[6], due: r[7] };''', r'''return { name: r[0], phone: r[1], shop: r[2], district: r[3], type: r[4], totalPurchases: r[5], totalPaid: r[6], due: r[7], photo: r[8], village: r[9], road: r[10], upazila: r[11], dueDate: r[12] };''', 1, "gs-getCustomers"),
+              (r'''function updateProduct(id, wholesale, retail, stock, status) {''', r'''function updateProduct(id, wholesale, retail, stock, status, name, category) {''', 1, "gs-upd-sig"),
+              (r'''sheet.getRange(row, 7).setValue(Number(stock));''', r'''sheet.getRange(row, 7).setValue(Number(stock));
+          if (name) sheet.getRange(row, 2).setValue(name);
+          if (category) sheet.getRange(row, 3).setValue(category);''', 1, "gs-upd-namecat"),
+              (r'''if (body.action === 'addOrder') out = addOrder(body.order);''', r'''if (body.action === 'addOrder') out = addOrder(body.order);
+          else if (body.action === 'addProduct') out = addProduct(body.product);
+          else if (body.action === 'deleteProduct') out = deleteProduct(body.id);
+          else if (body.action === 'updateCustomer') out = updateCustomer(body.customer);''', 1, "gs-dopost-add"),
+              (r'''else if (body.action === 'updateProduct') out = updateProduct(body.id, body.wholesale, body.retail, body.stock, body.status);''', r'''else if (body.action === 'updateProduct') out = updateProduct(body.id, body.wholesale, body.retail, body.stock, body.status, body.name, body.category);''', 1, "gs-dopost-upd"),
+              (r'''else if (action === 'due') out = getDueReport();''', r'''else if (action === 'due') { out = getDueReport(); var ph = e.parameter && e.parameter.phone; if (ph) { out.customers = out.customers.filter(function (c) { return String(c.phone) === String(ph); }); out.totalDue = out.customers.reduce(function (s, c) { return s + Number(c.due || 0); }, 0); } }''', 1, "gs-due-filter"),
+          ]
+          UPDATE_CUSTOMER = r'''function updateCustomer(c) {
+          var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Customers');
+          var lookup = c.oldPhone || c.phone;
+          var row = findRowByCol('Customers', 2, lookup);
+          if (row > 0) {
+            var cur = sheet.getRange(row, 1, 1, 13).getValues()[0];
+            var vals = [
+              c.name !== undefined ? c.name : cur[0],
+              c.phone || cur[1],
+              c.shopName !== undefined ? c.shopName : cur[2],
+              c.district !== undefined ? c.district : cur[3],
+              c.type || cur[4] || 'Retail',
+              c.totalPurchases !== undefined ? Number(c.totalPurchases) : cur[5],
+              c.totalPaid !== undefined ? Number(c.totalPaid) : cur[6],
+              c.due !== undefined ? Number(c.due) : cur[7],
+              c.photo !== undefined ? String(c.photo).slice(0, 45000) : cur[8],
+              c.village !== undefined ? c.village : cur[9],
+              c.road !== undefined ? c.road : cur[10],
+              c.upazila !== undefined ? c.upazila : cur[11],
+              c.dueDate !== undefined ? c.dueDate : cur[12]
+            ];
+            sheet.getRange(row, 1, 1, vals.length).setValues([vals]);
+            return { ok: true, phone: c.phone };
+          }
+          sheet.appendRow([c.name || '', c.phone, c.shopName || '', c.district || '', c.type || 'Retail', Number(c.totalPurchases || 0), Number(c.totalPaid || 0), Number(c.due || 0), String(c.photo || '').slice(0, 45000), c.village || '', c.road || '', c.upazila || '', c.dueDate || '']);
+          return { ok: true, phone: c.phone };
+          }
+          
+          '''
+          gs = load("shop-template/google-sheets-Code.gs")
+          gs = patch_opt(gs, r''' * My Shop — Google Sheets Admin Plugin''', r''' * STI Electrics — Google Sheets Admin Plugin''', "gs-header1")
+          gs = patch_opt(gs, r''' * দোকান: My Shop, আপনার দোকানের ঠিকানা এখানে লিখুন''', r''' * দোকান: STI Electrics, মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা''', "gs-header2")
+          for old, new, count, name in CODEGS:
+              gs = patch(gs, old, new, count, name)
+          gs = patch(gs, r'''// ---------- ওয়েব অ্যাপ (সাইট থেকে পড়া/লেখার জন্য) ----------''', UPDATE_CUSTOMER + r'''// ---------- ওয়েব অ্যাপ (সাইট থেকে পড়া/লেখার জন্য) ----------''', 1, "gs-updateCustomer")
+          save("shop-template/google-sheets-Code.gs", gs)
+          print("google-sheets-Code.gs patched")
+          m = json.load(open("shop-template/manifest.json", encoding="utf-8"))
+          m["name"] = "STI Electrics"
+          m["short_name"] = "STI Electrics"
+          m["description"] = "STI Electrics — Muzaffarganj Bazar, Laksam, Cumilla"
+          m["icons"] = [{"src": "brand/logo-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "brand/logo-512.png", "sizes": "512x512", "type": "image/png"}]
+          with open("shop-template/manifest.json", "w", encoding="utf-8") as f:
+              json.dump(m, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          print("manifest.json patched")
+          ga = load("shop-template/google-sheets-admin.html")
+          ga = patch(ga, r'''<h1>My Shop – অ্যাডমিন প্যানেল</h1>''', r'''<h1>STI Electrics – অ্যাডমিন প্যানেল</h1>''', 1, "gsadmin-h1")
+          ga = patch(ga, r'''<div class="sub">আপনার দোকানের ঠিকানা • প্রোপ্রাইটর: দোকান মালিকের নাম</div>''', r'''<div class="sub">মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা • প্রোপ্রাইটর: জেএম সেলিম</div>''', 1, "gsadmin-sub")
+          save("shop-template/google-sheets-admin.html", ga)
+          print("google-sheets-admin.html patched")
+          print("ALL PATCHES OK")
+          PYEOF
+      - name: Verify JS syntax and markers
+        run: |
+          python3 - <<'PYEOF'
+          import re, subprocess, sys
+          for p in ["shop-template/index.html", "shop-template/admin.html"]:
+              t = open(p, encoding="utf-8").read()
+              scripts = re.findall(r"<script>(.*?)</script>", t, re.S)
+              print(p, "script blocks:", len(scripts))
+              if not scripts:
+                  sys.exit("no scripts in " + p)
+              for i, s in enumerate(scripts):
+                  fn = "/tmp/check_%d.js" % i
+                  open(fn, "w", encoding="utf-8").write(s)
+                  r = subprocess.run(["node", "--check", fn], capture_output=True, text=True)
+                  if r.returncode != 0:
+                      print("JS SYNTAX FAIL %s block %d:\n%s" % (p, i, r.stderr))
+                      sys.exit(1)
+          print("JS syntax OK")
+          PYEOF
+          test -f shop-template/brand/sutr-robot.jpg || { echo "MISSING sutr-robot.jpg"; exit 1; }
+          grep -q "sutr-robot.jpg" shop-template/index.html || { echo "footer robot ref missing"; exit 1; }
+          grep -q "Sutr AI" shop-template/index.html || { echo "Sutr AI missing"; exit 1; }
+          grep -q "wa.me/8801722462475" shop-template/index.html || { echo "WhatsApp link missing"; exit 1; }
+          grep -q "আপনার দোকানের জন্য এরকম অ্যাপ চান" shop-template/index.html || { echo "ad text missing"; exit 1; }
+          grep -q "নতুন প্রোডাক্ট যোগ করুন" shop-template/index.html || { echo "add-product button missing in index"; exit 1; }
+          grep -q "নতুন প্রোডাক্ট যোগ করুন" shop-template/admin.html || { echo "add-product button missing in admin"; exit 1; }
+          if grep -q "slice(0" shop-template/index.html shop-template/admin.html; then echo "slice(0 cap still present"; exit 1; fi
+          if grep -q "প্রথমবার: admin123" shop-template/index.html shop-template/admin.html; then echo "admin password hint still present"; exit 1; fi
+          if grep -q '"admin","⚙️ অ্যাডমিন"' shop-template/index.html; then echo "admin nav still in index"; exit 1; fi
+          if grep -q "সব ডেটা মুছে নতুন করে শুরু" shop-template/index.html; then echo "reset button still in index"; exit 1; fi
+          if grep -q 'confirm("সব ডেটা মুছে যাবে' shop-template/index.html; then echo "reset confirm still in index"; exit 1; fi
+          grep -q "resetConfirm" shop-template/admin.html || { echo "typed reset confirm missing in admin"; exit 1; }
+          grep -q "updateCustomer" shop-template/google-sheets-Code.gs || { echo "Code.gs updateCustomer missing"; exit 1; }
+          grep -q "addProduct" shop-template/google-sheets-Code.gs || { echo "Code.gs addProduct missing"; exit 1; }
+          grep -q "DEFAULT_SHEETS_URL" shop-template/index.html || { echo "default sheets URL missing"; exit 1; }
+          grep -q "needAdmin" shop-template/index.html || { echo "needAdmin missing"; exit 1; }
+          grep -q "fetchCustomerDue" shop-template/index.html || { echo "fetchCustomerDue missing"; exit 1; }
+          grep -q "setProfilePhoto" shop-template/index.html || { echo "profile photo missing"; exit 1; }
+          grep -q "STI Electrics" shop-template/index.html || { echo "branding missing"; exit 1; }
+          echo "ALL CHECKS PASSED"
+      - name: Remove superseded workflows
+        run: rm -f .github/workflows/apply-sti-branding.yml .github/workflows/add-customer-profile.yml
+      - name: Commit and push
+        run: |
+          git config user.name "stielectronics231-cloud"
+          git config user.email "stielectronics231@gmail.com"
+          git add -A
+          git status --short
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "Apply all STI fixes: branding, no limits, customer profile, Sheets sync, cart fix, security, separation, footer ad, reset safety"
+          git push origin main
