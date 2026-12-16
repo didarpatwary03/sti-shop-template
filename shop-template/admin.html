@@ -59,7 +59,7 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(DB));
 // URL থাকলে প্রোডাক্ট Sheet থেকে আসে আর অর্ডার Sheet-এ যায়; না থাকলে বা Sheet-এ
 // পৌঁছানো না গেলে আগের মতো এই ফোনের localStorage দিয়েই দোকান চলে।
 const SHEETS_KEY=KEY+"_sheets_url";
-let sheetsUrl=localStorage.getItem(SHEETS_KEY)||"";
+const DEFAULT_SHEETS_URL="https://script.google.com/macros/s/AKfycbzwIXEWRXRuf8IEU6p_WIUMkKFaD4yOjLikrMACZQ8u8J3ahOiDgV2FAhyTtebvBJ0/exec";let sheetsUrl=localStorage.getItem(SHEETS_KEY)||DEFAULT_SHEETS_URL;
 let sheetsMode="offline"; // "connected" | "offline"
 const sheetsEndpoint=a=>sheetsUrl+(sheetsUrl.includes("?")?"&":"?")+"action="+a;
 function updateBadge(){const b=$("sheetsBadge");if(!b)return;
@@ -163,7 +163,7 @@ window.logout=()=>{S.customer=null;localStorage.removeItem(KEY+"_cust");render()
 $("themeBtn").onclick=()=>{S.dark=!S.dark;localStorage.setItem(KEY+"_dark",S.dark?"1":"0");applyHead()};
 </script>
 <script>
-function viewAdmin(){if(!S.admin)return '<div class="card"><h3>⚙️ অ্যাডমিন লগইন</h3><label>পাসওয়ার্ড (প্রথমবার: admin123)</label><input id="adW" type="password"><button class="btn" onclick="adminLogin()">প্রবেশ করুন</button><p id="adE"></p></div>';
+function viewAdmin(){if(!S.admin)return '<div class="card"><h3>⚙️ অ্যাডমিন লগইন</h3><label>পাসওয়ার্ড</label><input id="adW" type="password"><button class="btn" onclick="adminLogin()">প্রবেশ করুন</button><p id="adE"></p></div>';
  const tabs=[["settings","দোকান সেটিংস"],["categories","ক্যাটাগরি"],["products","প্রোডাক্ট"],["orders","অর্ডার"],["dues","বাকি খাতা"],["data","ব্যাকআপ"]];
  let h='<div class="chips">'+tabs.map(([k,l])=>'<button class="chip '+(S.atab===k?"on":"")+'" onclick="atab(\''+k+'\')">'+l+"</button>").join("")+'<button class="chip" onclick="adminOut()">লগআউট</button></div>';
  if(S.atab==="settings")h+=admSettings(); else if(S.atab==="categories")h+=admCats();
