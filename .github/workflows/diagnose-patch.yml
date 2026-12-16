@@ -23,6 +23,11 @@ jobs:
           src = chr(10).join(ded)
           print('extracted lines:', len(ded))
           print('triple-single-quote groups:', src.count("'''"))
+          cum = 0
+          for i, l in enumerate(ded):
+              cum += l.count("'''")
+              if cum % 2 == 1:
+                  print('ODD after script line', i+1, 'cum=', cum, repr(l[:100]))
           try:
               compile(src, 'patch.py', 'exec')
               print('SYNTAX OK')
