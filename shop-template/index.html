@@ -55,14 +55,14 @@ products:[
 {id:3,cat:3,name:"নমুনা পণ্য ৩",brand:"ব্র্যান্ড",unit:"পিস",wholesale:500,retail:650,stock:20,img:"",desc:"নমুনা পণ্য — অ্যাডমিন প্যানেল থেকে বদলে নিন।",active:1}],
 customers:[],orders:[],payments:[],seq:{cat:4,prod:4,cust:1,ord:1,pay:1}});
 let DB; try{DB=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){DB=seed()}
-let S={tab:"shop",cat:null,q:"",customer:JSON.parse(localStorage.getItem(KEY+"_cust")||"null"),cart:JSON.parse(localStorage.getItem(KEY+"_cart")||"{}"),admin:sessionStorage.getItem(KEY+"_adm")==="1",atab:"settings",dark:localStorage.getItem(KEY+"_dark")==="1"};
+let S={tab:"shop",cat:null,q:"",customer:JSON.parse(localStorage.getItem(KEY+"_cust")||"null"),cart:JSON.parse(localStorage.getItem(KEY+"_cart")||"{}"),admin:false,atab:"settings",dark:localStorage.getItem(KEY+"_dark")==="1"};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(DB));
 // ---------- Google Sheets সংযোগ (Web App লিংক) ----------
 // Sheet-এর Apps Script প্লাগইন Web app হিসেবে Deploy করা থাকলে তার URL এখানে বসে।
 // URL থাকলে প্রোডাক্ট Sheet থেকে আসে আর অর্ডার Sheet-এ যায়; না থাকলে বা Sheet-এ
 // পৌঁছানো না গেলে আগের মতো এই ফোনের localStorage দিয়েই দোকান চলে।
 const SHEETS_KEY=KEY+"_sheets_url";
-let sheetsUrl=localStorage.getItem(SHEETS_KEY)||"";
+const DEFAULT_SHEETS_URL="https://script.google.com/macros/s/AKfycbzwIXEWRXRuf8IEU6p_WIUMkKFaD4yOjLikrMACZQ8u8J3ahOiDgV2FAhyTtebvBJ0/exec";let sheetsUrl=localStorage.getItem(SHEETS_KEY)||DEFAULT_SHEETS_URL;
 let sheetsMode="offline"; // "connected" | "offline"
 const sheetsEndpoint=a=>sheetsUrl+(sheetsUrl.includes("?")?"&":"?")+"action="+a;
 function updateBadge(){const b=$("sheetsBadge");if(!b)return;
@@ -84,7 +84,7 @@ async function syncFromSheets(){if(!sheetsUrl){sheetsMode="offline";updateBadge(
    const m=mapSheetProducts(rows);DB.categories=m.cats;DB.products=m.prods;save()}
   try{const rs=await fetch(sheetsEndpoint("settings"),{signal:AbortSignal.timeout(15000)});
    if(rs.ok){const st=await rs.json();
-    ["shopName","address","proprietor","phone","email"].forEach(k=>{if(st[k])DB.settings[k]=String(st[k])});
+    ["phone","email"].forEach(k=>{if(st[k])DB.settings[k]=String(st[k])});
     if(st.currency&&String(st.currency).length<=2)DB.settings.currency=String(st.currency);save()}}catch(e){}
   sheetsMode="connected";updateBadge();render();
  }catch(e){sheetsMode="offline";updateBadge()}}
@@ -117,7 +117,7 @@ window.setQ=v=>{S.q=v;const el=$("search");render();const n=$("search");if(n){n.
 function render(){applyHead();nav();const a=$("app");
  if(S.tab==="shop")a.innerHTML=viewShop(); else if(S.tab==="cart")a.innerHTML=viewCart();
  else if(S.tab==="orders")a.innerHTML=viewOrders(); else if(S.tab==="account")a.innerHTML=viewAccount();
- else a.innerHTML=viewAdmin(); bindImages()}
+ else a.innerHTML=viewShop(); bindImages()}
 function viewShop(){let list=DB.products.filter(p=>p.active&&(!S.cat||p.cat===S.cat)&&(!S.q||(p.name+p.brand).toLowerCase().includes(S.q.toLowerCase())));
  return '<input id="search" placeholder="🔍 পণ্য খুঁজুন..." value="'+esc(S.q)+'" oninput="setQ(this.value)">'
  +'<div class="chips"><button class="chip '+(S.cat===null?"on":"")+'" onclick="setCat(null)">সব</button>'
