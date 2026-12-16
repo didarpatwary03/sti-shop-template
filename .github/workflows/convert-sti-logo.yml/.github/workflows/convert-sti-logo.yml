@@ -1,0 +1,31 @@
+name: Convert STI logo to PNG
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Convert WebP logo to PNG brand assets
+        run: |
+          set -e
+          SRC="shop-template/brand/media-generation-create-a-clean-professional-lo-0-0b1d0f9d-b1b4-4c72-b09d-7596c68a51c0.webp"
+          test -f "$SRC"
+          magick identify "$SRC"
+          magick "$SRC" -resize 1024x256 -background white -gravity center -extent 1024x256 shop-template/brand/sti-logo.png
+          magick "$SRC" -resize 512x512 -background white -gravity center -extent 512x512 shop-template/brand/logo.png
+          magick "$SRC" -resize 512x512 -background white -gravity center -extent 512x512 shop-template/brand/logo-512.png
+          magick "$SRC" -resize 512x512 -background white -gravity center -extent 512x512 shop-template/brand/logo-full.png
+          magick "$SRC" -resize 192x192 -background white -gravity center -extent 192x192 shop-template/brand/logo-192.png
+          magick "$SRC" -resize 64x64 -background white -gravity center -extent 64x64 shop-template/brand/favicon.png
+          ls -l shop-template/brand/
+          file shop-template/brand/sti-logo.png shop-template/brand/logo.png shop-template/brand/logo-192.png shop-template/brand/logo-512.png shop-template/brand/logo-full.png shop-template/brand/favicon.png
+      - name: Commit PNG brand assets
+        run: |
+          git config user.name "stielectronics231-cloud"
+          git config user.email "stielectronics231@gmail.com"
+          git add shop-template/brand/sti-logo.png shop-template/brand/logo.png shop-template/brand/logo-192.png shop-template/brand/logo-512.png shop-template/brand/logo-full.png shop-template/brand/favicon.png
+          git diff --cached --quiet || git commit -m "Convert STI Electrics logo to PNG brand assets"
+          git push
