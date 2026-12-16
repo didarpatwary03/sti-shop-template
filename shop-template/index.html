@@ -52,7 +52,7 @@ products:[
 {id:3,cat:3,name:"নমুনা পণ্য ৩",brand:"ব্র্যান্ড",unit:"পিস",wholesale:500,retail:650,stock:20,img:"",desc:"নমুনা পণ্য — অ্যাডমিন প্যানেল থেকে বদলে নিন।",active:1}],
 customers:[],orders:[],payments:[],seq:{cat:4,prod:4,cust:1,ord:1,pay:1}});
 let DB; try{DB=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){DB=seed()}
-let S={tab:"shop",cat:null,q:"",customer:JSON.parse(localStorage.getItem(KEY+"_cust")||"null"),cart:JSON.parse(localStorage.getItem(KEY+"_cart")||"{}"),admin:sessionStorage.getItem(KEY+"_adm")==="1",atab:"settings",dark:localStorage.getItem(KEY+"_dark")==="1"};
+let S={tab:(location.hash==="#admin"?"admin":"shop"),cat:null,q:"",customer:JSON.parse(localStorage.getItem(KEY+"_cust")||"null"),cart:JSON.parse(localStorage.getItem(KEY+"_cart")||"{}"),admin:sessionStorage.getItem(KEY+"_adm")==="1",atab:"settings",dark:localStorage.getItem(KEY+"_dark")==="1"};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(DB));
 // ---------- Google Sheets সংযোগ (Web App লিংক) ----------
 // Sheet-এর Apps Script প্লাগইন Web app হিসেবে Deploy করা থাকলে তার URL এখানে বসে।
@@ -105,7 +105,7 @@ function applyHead(){document.title=DB.settings.shopName;$("shopName").textConte
 $("shopMeta").textContent=[DB.settings.tagline,DB.settings.proprietor?"প্রোপ্রাইটর: "+DB.settings.proprietor:"",DB.settings.address].filter(Boolean).join(" • ");
 $("logoBox").innerHTML=DB.settings.logo?'<img src="'+DB.settings.logo+'" alt="">':"🏪";
 document.body.classList.toggle("dark",S.dark);$("themeBtn").textContent=S.dark?"☀️":"🌙";updateBadge()}
-function nav(){const items=[["shop","🏠 দোকান"],["cart","🛒 কার্ট ("+Object.keys(S.cart).length+")"],["orders","📋 অর্ডার"],["account","👤 অ্যাকাউন্ট"],["admin","⚙️ অ্যাডমিন"]];
+function nav(){const items=[["shop","🏠 দোকান"],["cart","🛒 কার্ট ("+Object.keys(S.cart).length+")"],["orders","📋 অর্ডার"],["account","👤 অ্যাকাউন্ট"]];
 $("bottomNav").innerHTML=items.map(([k,l])=>'<button class="'+(S.tab===k?"on":"")+'" onclick="go(\''+k+'\')">'+l+"</button>").join("")}
 window.go=t=>{S.tab=t;render()}; window.setCat=id=>{S.cat=id;render()};
 window.setQ=v=>{S.q=v;const el=$("search");render();const n=$("search");if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};
