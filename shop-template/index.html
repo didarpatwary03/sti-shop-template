@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3d2e">
-<title>আমার দোকান — Shop Template</title>
+<title>STI Electrics — Shop</title>
 <link rel="manifest" href="manifest.json">
 <style>
 :root{--bg:#f4f6f5;--surface:#fff;--text:#12211c;--dim:#5b6b64;--border:#dfe7e3;--accent:#0b6b4a;--accent2:#0b3d2e;--on:#fff;--warn:#b45309;--bad:#b91c1c}
 .dark{--bg:#0d1512;--surface:#16211c;--text:#eef5f1;--dim:#9db3a8;--border:#2a3a33;--accent:#1fae7d;--accent2:#0b3d2e}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
 header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#0b3d2e,#0b6b4a);color:#fff;padding:14px 16px}
-.hrow{display:flex;gap:12px;align-items:center}.logo{width:52px;height:52px;border-radius:14px;background:#fff2;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;flex:none}
-.logo img{width:100%;height:100%;object-fit:cover}h1{font-size:20px;margin:0}.sub{opacity:.85;font-size:13px}
+.hrow{display:flex;gap:12px;align-items:center}.logo{width:132px;height:52px;border-radius:14px;background:#fff2;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:contain;background:#fff}h1{font-size:20px;margin:0}.sub{opacity:.85;font-size:13px}
 main{max-width:760px;margin:0 auto;padding:14px 14px 96px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
 input,select,textarea{width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;padding:10px;font-size:15px;margin:4px 0 10px}
@@ -28,26 +28,26 @@ nav button{flex:1;background:none;color:var(--dim);border-radius:0;padding:10px 
 .hide{display:none!important}.muted{color:var(--dim);font-size:13px}.err{background:#fef2f2;color:#991b1c;padding:10px;border-radius:12px}
 .badge{font-size:11px;background:#ffffff22;border:1px solid #ffffff55;padding:5px 9px;border-radius:999px;white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--border);text-align:left}
-</style>
+.sitefoot{max-width:760px;margin:0 auto;padding:10px 14px 96px;text-align:center;font-size:12px;color:var(--dim)}.sitefoot a{color:var(--accent)}.sitefoot .sutr-robot{width:34px;height:34px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:cover}</style>
 <script>
 if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js').catch(function(e){ console.log('SW failed', e); }); }); }
 </script>
 </head>
 <body>
 <header><div class="hrow">
-<div class="logo" id="logoBox">🏪</div>
-<div style="flex:1"><h1 id="shopName">আমার দোকান</h1><div class="sub" id="shopMeta">আপনার স্লোগান এখানে</div></div>
+<div class="logo" id="logoBox"><img src="brand/sti-logo.png" alt="STI Electrics"></div>
+<div style="flex:1"><h1 id="shopName">STI Electrics</h1><div class="sub" id="shopMeta">আপনার স্লোগান এখানে</div></div>
 <span class="badge" id="sheetsBadge">⚪ অফলাইন — শুধু এই ফোনে</span>
 <button class="ghost" id="themeBtn" title="Dark/Light">🌙</button>
 </div></header>
-<main id="app"></main>
+<main id="app"></main><footer class="sitefoot"><img class="sutr-robot" src="brand/sutr-robot.jpg" alt="Sutr AI"><b>Sutr AI</b> — Human + AI Agent Social Messenger<br>আপনার দোকানের জন্য এরকম অ্যাপ চান? <a href="https://wa.me/8801722462475" target="_blank" rel="noopener">যোগাযোগ করুন</a><br><a href="https://wa.me/8801722462475" target="_blank" rel="noopener">💬 WhatsApp-এ যোগাযোগ করুন</a> • 📞 01722462475</footer>
 <nav id="bottomNav"></nav>
 <script>
 "use strict";
 const KEY="shop_tpl_any_v1";
 </script>
 <script>
-const seed=()=>({settings:{shopName:"আমার দোকান",tagline:"আপনার স্লোগান এখানে লিখুন",proprietor:"দোকান মালিকের নাম",address:"দোকানের ঠিকানা এখানে লিখুন",phone:"",whatsapp:"",email:"",currency:"৳",bkash:"",nagad:"",bank:"",logo:"brand/logo.png",adminPassword:"admin123"},
+const seed=()=>({settings:{shopName:"STI Electrics",tagline:"আপনার স্লোগান এখানে লিখুন",proprietor:"জেএম সেলিম",address:"মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা",phone:"01722462475",whatsapp:"8801722462475",email:"",currency:"৳",bkash:"",nagad:"",bank:"",logo:"brand/sti-logo.png",adminPassword:"admin123"},
 categories:[{id:1,name:"ক্যাটাগরি ১"},{id:2,name:"ক্যাটাগরি ২"},{id:3,name:"ক্যাটাগরি ৩"}],
 products:[
 {id:1,cat:1,name:"নমুনা পণ্য ১",brand:"ব্র্যান্ড",unit:"পিস",wholesale:100,retail:130,stock:50,img:"",desc:"নমুনা পণ্য — অ্যাডমিন প্যানেল থেকে বদলে নিন।",active:1},
@@ -108,7 +108,7 @@ function applyHead(){document.title=DB.settings.shopName;$("shopName").textConte
 $("shopMeta").textContent=[DB.settings.tagline,DB.settings.proprietor?"প্রোপ্রাইটর: "+DB.settings.proprietor:"",DB.settings.address].filter(Boolean).join(" • ");
 $("logoBox").innerHTML=DB.settings.logo?'<img src="'+DB.settings.logo+'" alt="">':"🏪";
 document.body.classList.toggle("dark",S.dark);$("themeBtn").textContent=S.dark?"☀️":"🌙";updateBadge()}
-function nav(){const items=[["shop","🏠 দোকান"],["cart","🛒 কার্ট ("+Object.keys(S.cart).length+")"],["orders","📋 অর্ডার"],["account","👤 অ্যাকাউন্ট"],["admin","⚙️ অ্যাডমিন"]];
+function nav(){const items=[["shop","🏠 দোকান"],["cart","🛒 কার্ট ("+Object.keys(S.cart).length+")"],["orders","📋 অর্ডার"],["account","👤 অ্যাকাউন্ট"]];
 $("bottomNav").innerHTML=items.map(([k,l])=>'<button class="'+(S.tab===k?"on":"")+'" onclick="go(\''+k+'\')">'+l+"</button>").join("")}
 window.go=t=>{S.tab=t;render()}; window.setCat=id=>{S.cat=id;render()};
 window.setQ=v=>{S.q=v;const el=$("search");render();const n=$("search");if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};
@@ -126,7 +126,7 @@ function viewShop(){let list=DB.products.filter(p=>p.active&&(!S.cat||p.cat===S.
  +(p.img?'<img class="pimg" src="'+p.img+'">':'<div class="pimg" style="display:flex;align-items:center;justify-content:center;font-size:38px">📦</div>')
  +"<h3 style='margin:8px 0 2px'>"+esc(p.name)+'</h3><div class="muted">'+esc(p.brand)+" • "+esc(p.unit)+"</div>"
  +'<div class="price">'+money(S.customer?p.wholesale:p.retail)+'</div><div class="muted">'+(p.stock>0?"স্টক: "+p.stock:"স্টক শেষ")+"</div>"
- +'<div class="row"><button class="ghost" onclick="chgQty('+p.id+',-1)">−</button><b>'+(S.cart[p.id]||0)+'</b><button class="btn" onclick="chgQty('+p.id+',1)">+ যোগ</button></div></div>').join("")+"</div>"
+ +'<div class="row"><button class="ghost" data-id="'+p.id+'" onclick="chgQty(this.dataset.id,-1)">−</button><b>'+(S.cart[p.id]||0)+'</b><button class="btn" data-id="'+p.id+'" onclick="chgQty(this.dataset.id,1)">+ যোগ</button></div></div>').join("")+"</div>"
  :'<div class="card">কোনো পণ্য পাওয়া যায়নি।</div>')
  +'<div class="card"><b>যোগাযোগ:</b> '+esc(DB.settings.address)+"<br>📞 "+esc(DB.settings.phone||"-")+"<br>"
  +(DB.settings.whatsapp?'<a href="'+wa(DB.settings.whatsapp,"আসসালামু আলাইকুম, আমি অর্ডার করতে চাই")+'" target="_blank">💬 WhatsApp-এ মেসেজ করুন</a>':"")+"</div>"}
@@ -166,7 +166,7 @@ window.logout=()=>{S.customer=null;localStorage.removeItem(KEY+"_cust");render()
 $("themeBtn").onclick=()=>{S.dark=!S.dark;localStorage.setItem(KEY+"_dark",S.dark?"1":"0");applyHead()};
 </script>
 <script>
-function viewAdmin(){if(!S.admin)return '<div class="card"><h3>⚙️ অ্যাডমিন লগইন</h3><label>পাসওয়ার্ড (প্রথমবার: admin123)</label><input id="adW" type="password"><button class="btn" onclick="adminLogin()">প্রবেশ করুন</button><p id="adE"></p></div>';
+function viewAdmin(){if(!S.admin)return '<div class="card"><h3>⚙️ অ্যাডমিন লগইন</h3><label>পাসওয়ার্ড</label><input id="adW" type="password"><button class="btn" onclick="adminLogin()">প্রবেশ করুন</button><p id="adE"></p></div>';
  const tabs=[["settings","দোকান সেটিংস"],["categories","ক্যাটাগরি"],["products","প্রোডাক্ট"],["orders","অর্ডার"],["dues","বাকি খাতা"],["data","ব্যাকআপ"]];
  let h='<div class="chips">'+tabs.map(([k,l])=>'<button class="chip '+(S.atab===k?"on":"")+'" onclick="atab(\''+k+'\')">'+l+"</button>").join("")+'<button class="chip" onclick="adminOut()">লগআউট</button></div>';
  if(S.atab==="settings")h+=admSettings(); else if(S.atab==="categories")h+=admCats();
@@ -233,7 +233,7 @@ function admDues(){if(!DB.customers.length)return '<div class="card">কোন�
 window.addPay=cid=>{const v=Number($("pay_"+cid).value)||0;if(v<=0)return;DB.payments.push({id:DB.seq.pay++,cust:cid,amount:v,date:new Date().toISOString()});save();render()};
 function admData(){return '<div class="card"><h3>ব্যাকআপ / রিস্টোর</h3><p class="muted">সব ডেটা এই ব্রাউজারেই থাকে (localStorage)। নিয়মিত ব্যাকআপ ডাউনলোড করে রাখুন।</p>'
  +'<button class="btn" onclick="exportData()">⬇️ JSON ব্যাকআপ ডাউনলোড</button> <label style="display:block;margin-top:12px">রিস্টোর (JSON ফাইল)</label><input type="file" accept=".json" id="impF"><button class="ghost" onclick="importData()">⬆️ রিস্টোর করুন</button>'
- +'<hr><button class="danger" onclick="resetData()">সব ডেটা মুছে নতুন করে শুরু</button></div>'}
+ +'</div>'}
 window.exportData=()=>{const b=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="shop-backup.json";a.click()};
 window.importData=()=>{const f=$("impF").files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{DB=JSON.parse(r.result);save();alert("রিস্টোর হয়েছে ✅");render()}catch(e){alert("ভুল ফাইল")}};r.readAsText(f)};
 window.resetData=()=>{if(confirm("সব ডেটা মুছে যাবে — নিশ্চিত?")){localStorage.removeItem(KEY);DB=seed();save();S.customer=null;S.cart={};render()}};
