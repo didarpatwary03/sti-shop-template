@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base target="_top">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans Bengali", Arial, sans-serif; margin: 0; padding: 12px; background: #f4f6fb; color: #16233f; font-size: 14px; }
+  h1 { font-size: 18px; margin: 4px 0 2px; color: #0f2a5c; }
+  .sub { color: #5b6b8c; font-size: 12px; margin-bottom: 12px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tab { border: 1px solid #0f2a5c; background: #fff; color: #0f2a5c; border-radius: 20px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+  .tab.active { background: #0f2a5c; color: #fff; }
+  .card { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid #eef1f7; }
+  .row:last-child { border-bottom: none; }
+  .muted { color: #5b6b8c; font-size: 12px; }
+  .due { color: #c0392b; font-weight: bold; }
+  .ok { color: #0a7d4f; font-weight: bold; }
+  button { background: #0f2a5c; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 13px; margin: 2px; }
+  button.green { background: #0a7d4f; }
+  button.red { background: #c0392b; }
+  button.ghost { background: #eef1f7; color: #0f2a5c; }
+  input, select { width: 100%; padding: 8px; border: 1px solid #cfd8ea; border-radius: 8px; margin: 4px 0 8px; font-size: 14px; }
+  label { font-size: 12px; color: #5b6b8c; }
+  .num { width: 76px; }
+  .hidden { display: none; }
+  #msg { padding: 8px; border-radius: 8px; margin-bottom: 10px; display: none; }
+  #msg.show { display: block; background: #e6f7ee; color: #0a7d4f; }
+</style>
+</head>
+<body>
+<h1>My Shop — অ্যাডমিন প্যানেল</h1>
+<div class="sub">আপনার দোকানের ঠিকানা • প্রোপ্রাইটর: দোকান মালিকের নাম</div>
+<div id="msg"></div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('products', this)">প্রোডাক্ট</button>
+  <button class="tab" onclick="showTab('orders', this)">অর্ডার</button>
+  <button class="tab" onclick="showTab('due', this)">বাকি হিসাব</button>
+  <button class="tab" onclick="showTab('payments', this)">পেমেন্ট যাচাই</button>
+  <button class="tab" onclick="showTab('settings', this)">দোকানের তথ্য</button>
+</div>
+
+<div id="tab-products" class="tabpane">
+  <div class="card"><b>প্রোডাক্ট লিস্ট</b><div class="muted">দাম / স্টক বদলে "সেভ" চাপুন — শীটে সাথে সাথে আপডেট হবে।</div><div id="productList">লোড হচ্ছে…</div></div>
+  <div class="card"><b>নতুন প্রোডাক্ট যোগ করুন</b>
+    <label>নাম</label><input id="npName" placeholder="যেমন: Good LED Bulb 15W">
+    <label>ক্যাটাগরি</label><input id="npCat" placeholder="LED Bulb">
+    <label>পাইকারি দাম ৳</label><input id="npW" type="number" placeholder="85">
+    <label>খুচরা দাম ৳</label><input id="npR" type="number" placeholder="120">
+    <label>স্টক</label><input id="npStock" type="number" placeholder="100">
+    <button onclick="addProduct()">যোগ করুন</button>
+  </div>
+</div>
+
+<div id="tab-orders" class="tabpane hidden">
+  <div class="card"><b>অর্ডার লিস্ট</b><div id="orderList">লোড হচ্ছে…</div></div>
+</div>
+
+<div id="tab-due" class="tabpane hidden">
+  <div class="card"><b>বাকি রিপোর্ট</b><div id="dueTotal"></div><div id="dueList">লোড হচ্ছে…</div></div>
+  <div class="card"><b>বাকির টাকা জমা করুন</b>
+    <label>কাস্টমারের ফোন</label><input id="payPhone" placeholder="01XXXXXXXXX">
+    <label>টাকার পরিমাণ ৳</label><input id="payAmt" type="number" placeholder="1000">
+    <label>মাধ্যম</label><select id="payMethod"><option>Cash</option><option>bKash</option><option>Nagad</option><option>Bank</option></select>
+    <button class="green" onclick="recordDuePayment()">জমা করুন</button>
+  </div>
+</div>
+
+<div id="tab-payments" class="tabpane hidden">
+  <div class="card"><b>পেমেন্ট যাচাই (বিকাশ / নগদ / ব্যাংক)</b><div class="muted">TrxID মিলিয়ে Verified / Rejected করুন — Verified হলে কাস্টমারের বাকি কমে যাবে।</div><div id="paymentList">লোড হচ্ছে…</div></div>
+</div>
+
+<div id="tab-settings" class="tabpane hidden">
+  <div class="card"><b>দোকানের তথ্য</b>
+    <label>বিকাশ নম্বর</label><input id="s_bKashNumber">
+    <label>নগদ নম্বর</label><input id="s_nagadNumber">
+    <label>ব্যাংকের নাম</label><input id="s_bankName">
+    <label>ব্যাংক অ্যাকাউন্টের নাম</label><input id="s_bankAccountName">
+    <label>ব্যাংক অ্যাকাউন্ট নম্বর</label><input id="s_bankAccountNo">
+    <label>ব্রাঞ্চ</label><input id="s_bankBranch">
+    <label>দোকানের ফোন</label><input id="s_phone">
+    <button class="green" onclick="saveSettings()">সেভ করুন</button>
+  </div>
+</div>
+
+<script>
+function showMsg(t){ var m=document.getElementById('msg'); m.textContent=t; m.classList.add('show'); setTimeout(function(){m.classList.remove('show');},3000); }
+function showTab(name, btn){
+  document.querySelectorAll('.tabpane').forEach(function(el){ el.classList.add('hidden'); });
+  document.getElementById('tab-'+name).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  loadAll();
+}
+function loadAll(){ loadProducts(); loadOrders(); loadDue(); loadPayments(); loadSettings(); }
+
+function loadProducts(){
+  google.script.run.withSuccessHandler(function(ps){
+    document.getElementById('productList').innerHTML = ps.map(function(p){
+      return '<div class="row"><div><b>'+p.name+'</b><br><span class="muted">'+p.category+' • স্টক '+p.stock+'</span></div>' +
+        '<div>পাইকারি ৳<input class="num" id="w-'+p.id+'" type="number" value="'+p.wholesale+'"> খুচরা ৳<input class="num" id="r-'+p.id+'" type="number" value="'+p.retail+'"> স্টক <input class="num" id="s-'+p.id+'" type="number" value="'+p.stock+'"> ' +
+        '<button onclick="saveProduct(\''+p.id+'\')">সেভ</button></div></div>';
+    }).join('') || 'কোনো প্রোডাক্ট নেই।';
+  }).getProducts();
+}
+function saveProduct(id){
+  var w=document.getElementById('w-'+id).value, r=document.getElementById('r-'+id).value, s=document.getElementById('s-'+id).value;
+  google.script.run.withSuccessHandler(function(){ showMsg('প্রোডাক্ট আপডেট হয়েছে ✓'); loadProducts(); }).updateProduct(id, w, r, s, '');
+}
+function addProduct(){
+  var id='P'+String(Date.now()).slice(-4);
+  google.script.run.withSuccessHandler(function(){ showMsg('প্রোডাক্ট যোগ হয়েছে ✓'); loadProducts(); }).addProduct({
+    id:id, name:document.getElementById('npName').value, category:document.getElementById('npCat').value,
+    wholesale:document.getElementById('npW').value, retail:document.getElementById('npR').value, minQty:1, stock:document.getElementById('npStock').value, status:'In Stock'
+  });
+}
+function loadOrders(){
+  google.script.run.withSuccessHandler(function(os){
+    document.getElementById('orderList').innerHTML = os.map(function(o){
+      return '<div class="row"><div><b>'+o.orderNo+'</b> — '+o.customer+'<br><span class="muted">'+o.items+' • মোট ৳'+o.total+' • '+o.method+' • '+o.paymentStatus+'</span></div>' +
+        '<div><select id="os-'+o.orderNo+'"><option'+(o.orderStatus==='Pending'?' selected':'')+'>Pending</option><option'+(o.orderStatus==='Confirmed'?' selected':'')+'>Confirmed</option><option'+(o.orderStatus==='Delivered'?' selected':'')+'>Delivered</option></select> ' +
+        '<button onclick="setStatus(\''+o.orderNo+'\')">সেভ</button></div></div>';
+    }).join('') || 'কোনো অর্ডার নেই।';
+  }).getOrders();
+}
+function setStatus(no){
+  google.script.run.withSuccessHandler(function(){ showMsg('অর্ডার স্ট্যাটাস আপডেট হয়েছে ✓'); loadOrders(); }).setOrderStatus(no, document.getElementById('os-'+no).value);
+}
+function loadDue(){
+  google.script.run.withSuccessHandler(function(rep){
+    document.getElementById('dueTotal').innerHTML = '<b>মোট বাকি: <span class="due">৳'+rep.totalDue+'</span></b>';
+    document.getElementById('dueList').innerHTML = rep.customers.map(function(c){
+      var wa='https://wa.me/880'+c.phone.replace(/^0/,'')+'?text='+encodeURIComponent('আসসালামু আলাইকুম '+c.name+', My Shop-এ আপনার বাকি ৳'+c.due+'। অনুগ্রহ করে পরিশোধ করুন।');
+      return '<div class="row"><div><b>'+c.name+'</b> ('+c.phone+')<br><span class="muted">মোট কেনাকাটা ৳'+c.totalPurchases+' • পরিশোধ ৳'+c.totalPaid+'</span></div>' +
+        '<div>বাকি <span class="'+(c.due>0?'due':'ok')+'">৳'+c.due+'</span><br><a href="'+wa+'" target="_blank"><button class="ghost">বাকির নোটিশ পাঠান</button></a></div></div>';
+    }).join('') || 'কোনো কাস্টমার নেই।';
+  }).getDueReport();
+}
+function recordDuePayment(){
+  google.script.run.withSuccessHandler(function(res){ showMsg('জমা হয়েছে ✓ — নতুন বাকি ৳'+res.newDue); loadDue(); loadPayments(); })
+    .recordPaymentAgainstDue(document.getElementById('payPhone').value, document.getElementById('payAmt').value, document.getElementById('payMethod').value, 'বাকি জমা');
+}
+function loadPayments(){
+  google.script.run.withSuccessHandler(function(ps){
+    document.getElementById('paymentList').innerHTML = ps.map(function(p){
+      var badge = p.status==='Verified' ? '<span class="ok">✓ Verified</span>' : (p.status==='Rejected' ? '<span class="due">✗ Rejected</span>' : '<span class="due">Unverified</span>');
+      return '<div class="row"><div><b>'+p.orderNo+'</b> — '+p.customer+'<br><span class="muted">'+p.method+' • TrxID: '+p.trxId+' • ৳'+p.amount+'</span></div>' +
+        '<div>'+badge+'<br><button class="green" onclick="verify(\''+p.orderNo+'\',\''+p.trxId+'\',true)">Verified</button><button class="red" onclick="verify(\''+p.orderNo+'\',\''+p.trxId+'\',false)">Rejected</button></div></div>';
+    }).join('') || 'কোনো পেমেন্ট নেই।';
+  }).getPayments();
+}
+function verify(no, trx, ok){
+  google.script.run.withSuccessHandler(function(res){ showMsg('পেমেন্ট '+res.status+' ✓'); loadPayments(); loadDue(); loadOrders(); }).verifyPayment(no, trx, ok);
+}
+function loadSettings(){
+  google.script.run.withSuccessHandler(function(s){
+    ['bKashNumber','nagadNumber','bankName','bankAccountName','bankAccountNo','bankBranch','phone'].forEach(function(k){
+      var el=document.getElementById('s_'+k); if(el) el.value = s[k] || '';
+    });
+  }).getSettings();
+}
+function saveSettings(){
+  var v={};
+  ['bKashNumber','nagadNumber','bankName','bankAccountName','bankAccountNo','bankBranch','phone'].forEach(function(k){
+    v[k]=document.getElementById('s_'+k).value;
+  });
+  google.script.run.withSuccessHandler(function(){ showMsg('দোকানের তথ্য সেভ হয়েছে ✓'); }).saveSettings(v);
+}
+loadAll();
+</script>
+</body>
+</html>
