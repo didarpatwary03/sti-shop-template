@@ -1,6 +1,6 @@
 {
-  "name": "আমার দোকান — Shop Template",
-  "short_name": "আমার দোকান",
+  "name": "STI Electrics",
+  "short_name": "STI Electrics",
   "description": "দোকানের অনলাইন শপ — অর্ডার, বাকি হিসাব ও পণ্যের তালিকা",
   "start_url": "./index.html",
   "scope": "./",
