@@ -1,0 +1,37 @@
+name: Separate admin from storefront
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  separate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Separate admin
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path("shop-template/index.html")
+          s = p.read_text(encoding="utf-8")
+          assert '["admin"' in s, "admin nav entry not found"
+          assert 'let S={tab:"shop"' in s, "initial tab not found"
+          s2, n = re.subn(r',\["admin",[^\]]*\]', '', s, count=1)
+          assert n == 1, "admin nav entry not removed"
+          s = s2
+          s = s.replace('let S={tab:"shop"', 'let S={tab:(location.hash==="#admin"?"admin":"shop")')
+          p.write_text(s, encoding="utf-8")
+          a = s.replace('let S={tab:(location.hash==="#admin"?"admin":"shop")', 'let S={tab:"admin"')
+          pathlib.Path("shop-template/admin.html").write_text(a, encoding="utf-8")
+          print("admin button removed")
+          PY
+      - name: Commit separated files
+        run: |
+          git config user.name "didarpatwary03"
+          git config user.email "didarpatwary03@users.noreply.github.com"
+          git add shop-template/index.html shop-template/admin.html
+          git diff --cached --quiet && echo "No changes to commit" || git commit -m "Separate admin: remove Admin button from storefront; admin via /admin.html or #admin"
+          git push
