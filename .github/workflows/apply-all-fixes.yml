@@ -59,7 +59,9 @@ jobs:
               (r'''const save=()=>{localStorage.setItem(KEY,JSON.stringify(DB))};''', r'''const save=()=>{localStorage.setItem(KEY,JSON.stringify(DB))};
           function needAdmin(){if(S.admin)return true;alert("এই কাজের জন্য অ্যাডমিন লগইন লাগবে");return false}
           const validPhone=p=>/^01[3-9]\d{8}$/.test(String(p||"").replace(/[\s-]/g,""));
-          function sheetsPostAdmin(body){if(!S.admin)return Promise.reject(new Error("admin only"));return sheetsPost(body)}''', 1, "helpers"),
+          function sheetsPostAdmin(body){if(!S.admin)return Promise.reject(new Error("admin only"));return sheetsPost(body)}
+          window.delOrder=id=>{if(!needAdmin())return;if(confirm("এই অর্ডারটি মুছবেন?")){const o=DB.orders.find(x=>String(x.id)===String(id));DB.orders=DB.orders.filter(x=>String(x.id)!==String(id));save();if(o&&o.sheetNo&&sheetsUrl)sheetsPostAdmin({action:"deleteOrder",orderNo:o.sheetNo}).catch(()=>{});render()}};
+          window.delCust=id=>{if(!needAdmin())return;if(confirm("এই কাস্টমারটি মুছবেন?")){const c=DB.customers.find(x=>String(x.id)===String(id));DB.customers=DB.customers.filter(x=>String(x.id)!==String(id));save();if(c&&c.phone&&sheetsUrl)sheetsPostAdmin({action:"deleteCustomer",phone:c.phone}).catch(()=>{});render()}};''', 1, "helpers"),
               (r'''let sheetsUrl=localStorage.getItem(SHEETS_KEY)||"";''', r'''const DEFAULT_SHEETS_URL="https://script.google.com/macros/s/AKfycbzwIXEWRXRuf8IEU6p_WIUMkKFaD4yOjLikrMACZQ8u8J3ahOiDgV2FAhyTtebvBJ0/exec";
           let sheetsUrl=localStorage.getItem(SHEETS_KEY)||DEFAULT_SHEETS_URL;''', 1, "default-sheets-url"),
               (r'''["shopName","address","proprietor","phone","email"].forEach(k=>{if(st[k])DB.settings[k]=String(st[k])});''', r'''["phone","email"].forEach(k=>{if(st[k])DB.settings[k]=String(st[k])});''', 1, "settings-allowlist"),
@@ -73,6 +75,9 @@ jobs:
               (r''' if(!data.name){alert("নাম দিন");return}''', r''' if(!data.name){alert("নাম দিন");return} if(data.wholesale<0||data.retail<0||data.stock<0){alert("দাম/স্টক ০ বা তার বেশি হতে হবে");return} const catName=(DB.categories.find(c=>c.id===data.cat)||{}).name||"অন্যান্য";const st=data.active?"In Stock":"Out of Stock";''', 1, "saveProd-validate"),
               (r''' if(id){Object.assign(DB.products.find(x=>x.id===id),data);alert("সেভ হয়েছে ✅");render();} else{DB.products.push({id:DB.seq.prod++,...data});save();alert("সেভ হয়েছে ✅");render();}};''', r''' if(id&&id!=="0"&&p){Object.assign(p,data);save();if(sheetsUrl)sheetsPostAdmin({action:"updateProduct",id:id,wholesale:data.wholesale,retail:data.retail,stock:data.stock,status:st,name:data.name,category:catName}).catch(()=>{});alert("সেভ হয়েছে ✅");render();} else{let mx=0;DB.products.forEach(x=>{const m=/^P(\d+)$/.exec(String(x.id||""));if(m)mx=Math.max(mx,Number(m[1]))});const nid="P"+String(mx+1).padStart(3,"0");DB.products.push({id:nid,...data});save();if(sheetsUrl)sheetsPostAdmin({action:"addProduct",product:{id:nid,name:data.name,category:catName,wholesale:data.wholesale,retail:data.retail,minQty:1,stock:data.stock,status:st}}).catch(()=>{});alert("সেভ হয়েছে ✅");render();}};''', 1, "saveProd-tail"),
               (r'''window.delProd=id=>{if(confirm("প্রোডাক্ট ডিলিট করবেন?")){DB.products=DB.products.filter(x=>x.id!==id);save();render()}};''', r'''window.delProd=id=>{if(!needAdmin())return;if(confirm("প্রোডাক্ট ডিলিট করবেন?")){DB.products=DB.products.filter(x=>String(x.id)!==String(id));save();if(sheetsUrl)sheetsPostAdmin({action:"deleteProduct",id:String(id)}).catch(()=>{});render()}};''', 1, "delProd"),
+              (r''' <button class=\"ghost\" onclick=\"setStatus("+o.id+")\">আপডেট</button> ''', r''' <button class=\"ghost\" onclick=\"setStatus("+o.id+")\">আপডেট</button> <button class=\"danger\" onclick=\"delOrder("+o.id+")\">🗑️ ডিলিট</button> ''', 1, "admOrders-del-btn"),
+              (r'''"</td></tr>"+"<tr><td colspan=\"3\">''', r'''" <button class=\"danger\" onclick=\"delCust('+c.id+')\">🗑️ ডিলিট</button></td></tr>"+"<tr><td colspan=\"3\">''', 1, "admDues-del-btn"),
+              (r'''if(d&&d.ok){sheetsMode="connected";updateBadge()}''', r'''if(d&&d.ok){sheetsMode="connected";updateBadge();if(d.orderNo){o.sheetNo=d.orderNo;save()}}''', 1, "placeOrder-sheetNo"),
               (r'''window.saveSettings=()=>{''', r'''window.saveSettings=()=>{if(!needAdmin())return;''', 1, "guard-saveSettings"),
               (r'''window.addCat=()=>{''', r'''window.addCat=()=>{if(!needAdmin())return;''', 1, "guard-addCat"),
               (r'''window.saveCat=id=>{''', r'''window.saveCat=id=>{if(!needAdmin())return;''', 1, "guard-saveCat"),
@@ -108,6 +113,7 @@ jobs:
           RENDER_OLD = r'''if(S.tab==="shop")a.innerHTML=viewShop();else if(S.tab==="cart")a.innerHTML=viewCart(); else if(S.tab==="orders")a.innerHTML=viewOrders();else if(S.tab==="account")a.innerHTML=viewAccount(); else a.innerHTML=viewAdmin();bindImages()}'''
           RESET_OLD = r'''window.resetData=()=>{if(confirm("সব ডেটা মুছে যাবে — নিশ্চিত?")){localStorage.removeItem(KEY);DB=seed();save();S.customer=null;S.cart={};render()}};'''
           RESET_BTN_OLD = r'''+'<hr><button class="danger" onclick="resetData()">সব ডেটা মুছে নতুন করে শুরু</button></div>'}'''
+          RESET_STUB = r'''window.resetData=()=>{alert("সব ডেটা একসাথে মোছা বন্ধ করা হয়েছে — প্রোডাক্ট/অর্ডার/কাস্টমার একটা একটা করে ডিলিট করুন");};'''
           idx = load("shop-template/index.html")
           for old, new, count, name in SHARED:
               idx = patch(idx, old, new, count, "index:" + name)
@@ -115,10 +121,7 @@ jobs:
           idx = patch(idx, NAV_OLD, r'''const items=[["shop","🏪 দোকান"],["cart","🛒 কার্ট ("+Object.keys(S.cart).length+")"],["orders","📦 অর্ডার"],["account","👤 অ্যাকাউন্ট"]];''', 1, "index:nav")
           idx = patch(idx, RENDER_OLD, r'''if(S.tab==="admin"){location.href="admin.html";return} if(S.tab==="shop")a.innerHTML=viewShop();else if(S.tab==="cart")a.innerHTML=viewCart(); else if(S.tab==="orders")a.innerHTML=viewOrders();else if(S.tab==="account")a.innerHTML=viewAccount(); else a.innerHTML=viewShop();bindImages()}''', 1, "index:render")
           idx = patch(idx, r'''+DB.categories.map(c=>'<button class="chip '+(S.cat===c.id?"on":"")+'" onclick="setCat('+c.id+')">'+esc(c.name)+'</button>').join("")+'</div>'''', r'''+DB.categories.map(c=>'<button class="chip '+(S.cat===c.id?"on":"")+'" onclick="setCat('+c.id+')">'+esc(c.name)+'</button>').join("")+'</div>'+(S.admin?'<a class="btn" style="display:block;text-align:center;margin:10px 0" href="admin.html#add-product">➕ নতুন প্রোডাক্ট যোগ করুন</a>':"")''', 1, "index:shop-add-btn")
-          idx = patch(idx, r'''nav button{flex:1;background:none;border:0;padding:12px 4px;font-size:13px;color:var(--muted);cursor:pointer}''', r'''nav button{flex:1;background:none;border:0;padding:12px 4px;font-size:13px;color:var(--muted);cursor:pointer}
-          .sitefoot{max-width:760px;margin:0 auto;padding:10px 14px 96px;text-align:center;font-size:12px;color:var(--muted)}
-          .sitefoot a{color:var(--accent)}
-          .sitefoot .sutr-robot{width:34px;height:34px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:cover}''', 1, "index:foot-css")
+          idx = patch(idx, r'''nav button{flex:1;background:none;border:0;padding:12px 4px;font-size:13px;color:var(--muted);cursor:pointer}''', "nav button{flex:1;background:none;border:0;padding:12px 4px;font-size:13px;color:var(--muted);cursor:pointer}" + "\n" + ".sitefoot{max-width:760px;margin:0 auto;padding:10px 14px 96px;text-align:center;font-size:12px;color:var(--muted)}" + "\n" + ".sitefoot a{color:var(--accent)}" + "\n" + ".sitefoot .sutr-robot{width:34px;height:34px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:cover}", 1, "index:foot-css")
           wa_ad = "https://wa.me/8801722462475?text=" + urlq("আসসালামু আলাইকুম, আমার দোকানের জন্য এরকম অ্যাপ চাই", safe="")
           foot = ('<main id="app"></main><footer class="sitefoot">'
                   '<p><img class="sutr-robot" src="brand/sutr-robot.jpg" alt="Sutr AI">'
@@ -129,7 +132,7 @@ jobs:
                   '</footer><nav id="bottomNav"></nav>')
           idx = patch(idx, r'''<main id="app"></main><nav id="bottomNav"></nav>''', foot, 1, "index:footer")
           idx = patch(idx, RESET_BTN_OLD, r''+'</div>'}''', 1, "index:reset-btn-gone")
-          idx = patch(idx, RESET_OLD, r'''window.resetData=()=>{alert("সব ডেটা মোছা বন্ধ আছে — Google Sheet-ই আসল তথ্য। প্রয়োজনে অ্যাডমিন প্যানেলের ব্যাকআপ ব্যবহার করুন");};''', 1, "index:reset-stub")
+          idx = patch(idx, RESET_OLD, RESET_STUB, 1, "index:reset-stub")
           idx = patch(idx, r'''render(); syncFromSheets();''', r'''render(); syncFromSheets(); fetchCustomerDue();''', 1, "index:init")
           save("shop-template/index.html", idx)
           print("index.html patched")
@@ -139,8 +142,8 @@ jobs:
           adm = patch(adm, PROFILE_OLD, PROFILE_NEW, 1, "admin:profile")
           adm = patch(adm, NAV_OLD, r'''const items=[["admin","⚙️ অ্যাডমিন"]];''', 1, "admin:nav")
           adm = patch(adm, RENDER_OLD, r'''a.innerHTML=viewAdmin();bindImages()}''', 1, "admin:render")
-          adm = patch(adm, RESET_BTN_OLD, r'''+'<hr><div style="border:1px solid var(--danger);border-radius:10px;padding:10px"><b>⚠️ সব ডেটা মোছা (শুধু অ্যাডমিন)</b><p class="muted">এই ব্রাউজারের সব ডেটা মুছে নতুন করে শুরু হবে। Google Sheet-এর তথ্য মুছবে না — পরের বার Sheet থেকে আবার আসবে। মুছতে চাইলে নিচে <b>মুছে ফেলুন</b> লিখুন।</p><input id="resetConfirm" placeholder="মুছে ফেলুন লিখুন"><button class="danger" style="width:100%;margin-top:8px" onclick="resetData()">সব ডেটা মুছে নতুন করে শুরু</button></div></div>'}''', 1, "admin:reset-btn-typed")
-          adm = patch(adm, RESET_OLD, r'''window.resetData=()=>{if(!needAdmin())return;const w=(($("resetConfirm")||{}).value||"").trim();if(w!=="মুছে ফেলুন"){alert("সব ডেটা মুছতে চাইলে উপরের বাক্সে 'মুছে ফেলুন' লিখে তারপর বোতাম চাপুন");return}localStorage.removeItem(KEY);DB=seed();save();S.customer=null;S.cart={};render()};''', 1, "admin:reset-typed")
+          adm = patch(adm, RESET_BTN_OLD, r''+'</div>'}''', 1, "admin:reset-btn-gone")
+          adm = patch(adm, RESET_OLD, RESET_STUB, 1, "admin:reset-stub")
           adm = patch(adm, r'''render(); syncFromSheets();''', r'''if(location.hash==="#add-product"){S.atab="products";S.showNewProd=true} render(); syncFromSheets(); fetchCustomerDue();''', 1, "admin:init")
           save("shop-template/admin.html", adm)
           print("admin.html patched")
@@ -148,50 +151,59 @@ jobs:
               (r'''['shopName','My Shop'],''', r'''['shopName','STI Electrics'],''', 1, "gs-shopName"),
               (r'''['address','আপনার দোকানের ঠিকানা এখানে লিখুন'],''', r'''['address','মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা'],''', 1, "gs-address"),
               (r'''['proprietor','দোকান মালিকের নাম'],''', r'''['proprietor','জেএম সেলিম'],''', 1, "gs-proprietor"),
-              (r'''['phone',''],''', r'''['phone','01722462475'],
-          ['whatsapp','8801722462475'],''', 1, "gs-phone"),
+              (r'''['phone',''],''', r'''['phone','01722462475'],''' + "\n  ['whatsapp','8801722462475'],", 1, "gs-phone"),
               (r'''Customers: ['Name','Phone','Shop Name','District','Type','Total Purchases ৳','Total Paid ৳','Due ৳'],''', r'''Customers: ['Name','Phone','Shop Name','District','Type','Total Purchases ৳','Total Paid ৳','Due ৳','Photo','Village','Road','Upazila','Due Date'],''', 1, "gs-cust-headers"),
               (r'''return { name: r[0], phone: r[1], shop: r[2], district: r[3], type: r[4], totalPurchases: r[5], totalPaid: r[6], due: r[7] };''', r'''return { name: r[0], phone: r[1], shop: r[2], district: r[3], type: r[4], totalPurchases: r[5], totalPaid: r[6], due: r[7], photo: r[8], village: r[9], road: r[10], upazila: r[11], dueDate: r[12] };''', 1, "gs-getCustomers"),
               (r'''function updateProduct(id, wholesale, retail, stock, status) {''', r'''function updateProduct(id, wholesale, retail, stock, status, name, category) {''', 1, "gs-upd-sig"),
-              (r'''sheet.getRange(row, 7).setValue(Number(stock));''', r'''sheet.getRange(row, 7).setValue(Number(stock));
-          if (name) sheet.getRange(row, 2).setValue(name);
-          if (category) sheet.getRange(row, 3).setValue(category);''', 1, "gs-upd-namecat"),
-              (r'''if (body.action === 'addOrder') out = addOrder(body.order);''', r'''if (body.action === 'addOrder') out = addOrder(body.order);
-          else if (body.action === 'addProduct') out = addProduct(body.product);
-          else if (body.action === 'deleteProduct') out = deleteProduct(body.id);
-          else if (body.action === 'updateCustomer') out = updateCustomer(body.customer);''', 1, "gs-dopost-add"),
+              (r'''sheet.getRange(row, 7).setValue(Number(stock));''', r'''sheet.getRange(row, 7).setValue(Number(stock));''' + "\n  if (name) sheet.getRange(row, 2).setValue(name);" + "\n  if (category) sheet.getRange(row, 3).setValue(category);", 1, "gs-upd-namecat"),
+              (r'''if (body.action === 'addOrder') out = addOrder(body.order);''', r'''if (body.action === 'addOrder') out = addOrder(body.order);''' + "\n  else if (body.action === 'addProduct') out = addProduct(body.product);" + "\n  else if (body.action === 'deleteProduct') out = deleteProduct(body.id);" + "\n  else if (body.action === 'deleteOrder') out = deleteOrder(body.orderNo);" + "\n  else if (body.action === 'deleteCustomer') out = deleteCustomer(body.phone);" + "\n  else if (body.action === 'updateCustomer') out = updateCustomer(body.customer);", 1, "gs-dopost-add"),
               (r'''else if (body.action === 'updateProduct') out = updateProduct(body.id, body.wholesale, body.retail, body.stock, body.status);''', r'''else if (body.action === 'updateProduct') out = updateProduct(body.id, body.wholesale, body.retail, body.stock, body.status, body.name, body.category);''', 1, "gs-dopost-upd"),
               (r'''else if (action === 'due') out = getDueReport();''', r'''else if (action === 'due') { out = getDueReport(); var ph = e.parameter && e.parameter.phone; if (ph) { out.customers = out.customers.filter(function (c) { return String(c.phone) === String(ph); }); out.totalDue = out.customers.reduce(function (s, c) { return s + Number(c.due || 0); }, 0); } }''', 1, "gs-due-filter"),
           ]
-          UPDATE_CUSTOMER = r'''function updateCustomer(c) {
-          var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Customers');
-          var lookup = c.oldPhone || c.phone;
-          var row = findRowByCol('Customers', 2, lookup);
-          if (row > 0) {
-            var cur = sheet.getRange(row, 1, 1, 13).getValues()[0];
-            var vals = [
-              c.name !== undefined ? c.name : cur[0],
-              c.phone || cur[1],
-              c.shopName !== undefined ? c.shopName : cur[2],
-              c.district !== undefined ? c.district : cur[3],
-              c.type || cur[4] || 'Retail',
-              c.totalPurchases !== undefined ? Number(c.totalPurchases) : cur[5],
-              c.totalPaid !== undefined ? Number(c.totalPaid) : cur[6],
-              c.due !== undefined ? Number(c.due) : cur[7],
-              c.photo !== undefined ? String(c.photo).slice(0, 45000) : cur[8],
-              c.village !== undefined ? c.village : cur[9],
-              c.road !== undefined ? c.road : cur[10],
-              c.upazila !== undefined ? c.upazila : cur[11],
-              c.dueDate !== undefined ? c.dueDate : cur[12]
-            ];
-            sheet.getRange(row, 1, 1, vals.length).setValues([vals]);
-            return { ok: true, phone: c.phone };
-          }
-          sheet.appendRow([c.name || '', c.phone, c.shopName || '', c.district || '', c.type || 'Retail', Number(c.totalPurchases || 0), Number(c.totalPaid || 0), Number(c.due || 0), String(c.photo || '').slice(0, 45000), c.village || '', c.road || '', c.upazila || '', c.dueDate || '']);
-          return { ok: true, phone: c.phone };
-          }
-          
-          '''
+          UPDATE_CUSTOMER = "\n".join([
+              r"function updateCustomer(c) {",
+              r"  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Customers');",
+              r"  var lookup = c.oldPhone || c.phone;",
+              r"  var row = findRowByCol('Customers', 2, lookup);",
+              r"  if (row > 0) {",
+              r"    var cur = sheet.getRange(row, 1, 1, 13).getValues()[0];",
+              r"    var vals = [",
+              r"      c.name !== undefined ? c.name : cur[0],",
+              r"      c.phone || cur[1],",
+              r"      c.shopName !== undefined ? c.shopName : cur[2],",
+              r"      c.district !== undefined ? c.district : cur[3],",
+              r"      c.type || cur[4] || 'Retail',",
+              r"      c.totalPurchases !== undefined ? Number(c.totalPurchases) : cur[5],",
+              r"      c.totalPaid !== undefined ? Number(c.totalPaid) : cur[6],",
+              r"      c.due !== undefined ? Number(c.due) : cur[7],",
+              r"      c.photo !== undefined ? String(c.photo).slice(0, 45000) : cur[8],",
+              r"      c.village !== undefined ? c.village : cur[9],",
+              r"      c.road !== undefined ? c.road : cur[10],",
+              r"      c.upazila !== undefined ? c.upazila : cur[11],",
+              r"      c.dueDate !== undefined ? c.dueDate : cur[12]",
+              r"    ];",
+              r"    sheet.getRange(row, 1, 1, vals.length).setValues([vals]);",
+              r"    return { ok: true, phone: c.phone };",
+              r"  }",
+              r"  sheet.appendRow([c.name || '', c.phone, c.shopName || '', c.district || '', c.type || 'Retail', Number(c.totalPurchases || 0), Number(c.totalPaid || 0), Number(c.due || 0), String(c.photo || '').slice(0, 45000), c.village || '', c.road || '', c.upazila || '', c.dueDate || '']);",
+              r"  return { ok: true, phone: c.phone };",
+              r"}",
+              r"",
+              r"function deleteOrder(orderNo) {",
+              r"  var row = findRowByCol('Orders', 1, orderNo);",
+              r"  if (row < 0) return { ok: false, error: 'অর্ডার পাওয়া যায়নি: ' + orderNo };",
+              r"  SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Orders').deleteRow(row);",
+              r"  return { ok: true, orderNo: orderNo };",
+              r"}",
+              r"",
+              r"function deleteCustomer(phone) {",
+              r"  var row = findRowByCol('Customers', 2, phone);",
+              r"  if (row < 0) return { ok: false, error: 'কাস্টমার পাওয়া যায়নি: ' + phone };",
+              r"  SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Customers').deleteRow(row);",
+              r"  return { ok: true, phone: phone };",
+              r"}",
+              r"",
+          ])
           gs = load("shop-template/google-sheets-Code.gs")
           gs = patch_opt(gs, r''' * My Shop — Google Sheets Admin Plugin''', r''' * STI Electrics — Google Sheets Admin Plugin''', "gs-header1")
           gs = patch_opt(gs, r''' * দোকান: My Shop, আপনার দোকানের ঠিকানা এখানে লিখুন''', r''' * দোকান: STI Electrics, মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা''', "gs-header2")
@@ -245,9 +257,12 @@ jobs:
           if grep -q "slice(0" shop-template/index.html shop-template/admin.html; then echo "slice(0 cap still present"; exit 1; fi
           if grep -q "প্রথমবার: admin123" shop-template/index.html shop-template/admin.html; then echo "admin password hint still present"; exit 1; fi
           if grep -q '"admin","⚙️ অ্যাডমিন"' shop-template/index.html; then echo "admin nav still in index"; exit 1; fi
-          if grep -q "সব ডেটা মুছে নতুন করে শুরু" shop-template/index.html; then echo "reset button still in index"; exit 1; fi
-          if grep -q 'confirm("সব ডেটা মুছে যাবে' shop-template/index.html; then echo "reset confirm still in index"; exit 1; fi
-          grep -q "resetConfirm" shop-template/admin.html || { echo "typed reset confirm missing in admin"; exit 1; }
+          if grep -q "সব ডেটা মুছে নতুন করে শুরু" shop-template/index.html shop-template/admin.html; then echo "reset button still present"; exit 1; fi
+          if grep -q 'confirm("সব ডেটা মুছে যাবে' shop-template/index.html shop-template/admin.html; then echo "reset confirm still present"; exit 1; fi
+          grep -q "delOrder" shop-template/index.html || { echo "delOrder missing"; exit 1; }
+          grep -q "delCust" shop-template/index.html || { echo "delCust missing"; exit 1; }
+          grep -q "deleteOrder" shop-template/google-sheets-Code.gs || { echo "Code.gs deleteOrder missing"; exit 1; }
+          grep -q "deleteCustomer" shop-template/google-sheets-Code.gs || { echo "Code.gs deleteCustomer missing"; exit 1; }
           grep -q "updateCustomer" shop-template/google-sheets-Code.gs || { echo "Code.gs updateCustomer missing"; exit 1; }
           grep -q "addProduct" shop-template/google-sheets-Code.gs || { echo "Code.gs addProduct missing"; exit 1; }
           grep -q "DEFAULT_SHEETS_URL" shop-template/index.html || { echo "default sheets URL missing"; exit 1; }
@@ -265,5 +280,5 @@ jobs:
           git add -A
           git status --short
           git diff --cached --quiet && echo "No changes to commit" && exit 0
-          git commit -m "Apply all STI fixes: branding, no limits, customer profile, Sheets sync, cart fix, security, separation, footer ad, reset safety"
+          git commit -m "Apply all STI fixes: branding, no limits, customer profile, Sheets sync, cart fix, security, separation, footer ad, no bulk reset, per-item delete"
           git push origin main
