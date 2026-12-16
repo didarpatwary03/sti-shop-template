@@ -10,16 +10,27 @@ jobs:
       - uses: actions/checkout@v4
       - name: Convert WebP logo to PNG brand assets
         run: |
-          set -e
-          SRC="shop-template/brand/media-generation-create-a-clean-professional-lo-0-0b1d0f9d-b1b4-4c72-b09d-7596c68a51c0.webp"
-          test -f "$SRC"
-          magick identify "$SRC"
-          magick "$SRC" -resize 1024x256 -background white -gravity center -extent 1024x256 shop-template/brand/sti-logo.png
-          magick "$SRC" -resize 512x512 -background white -gravity center -extent 512x512 shop-template/brand/logo.png
-          magick "$SRC" -resize 512x512 -background white -gravity center -extent 512x512 shop-template/brand/logo-512.png
-          magick "$SRC" -resize 512x512 -background white -gravity center -extent 512x512 shop-template/brand/logo-full.png
-          magick "$SRC" -resize 192x192 -background white -gravity center -extent 192x192 shop-template/brand/logo-192.png
-          magick "$SRC" -resize 64x64 -background white -gravity center -extent 64x64 shop-template/brand/favicon.png
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import pathlib
+          SRC = "shop-template/brand/media-generation-create-a-clean-professional-lo-0-0b1d0f9d-b1b4-4c72-b09d-7596c68a51c0.webp"
+          src = Image.open(SRC).convert("RGBA")
+          print("source:", src.size, src.mode)
+          def fit(size, out):
+              im = src.copy()
+              im.thumbnail((size[0], size[1]), Image.LANCZOS)
+              canvas = Image.new("RGBA", size, (255, 255, 255, 255))
+              canvas.alpha_composite(im, ((size[0] - im.width) // 2, (size[1] - im.height) // 2))
+              canvas.convert("RGB").save(out)
+              print(out, canvas.size)
+          fit((1024, 256), "shop-template/brand/sti-logo.png")
+          fit((512, 512), "shop-template/brand/logo.png")
+          fit((512, 512), "shop-template/brand/logo-512.png")
+          fit((512, 512), "shop-template/brand/logo-full.png")
+          fit((192, 192), "shop-template/brand/logo-192.png")
+          fit((64, 64), "shop-template/brand/favicon.png")
+          PY
           ls -l shop-template/brand/
           file shop-template/brand/sti-logo.png shop-template/brand/logo.png shop-template/brand/logo-192.png shop-template/brand/logo-512.png shop-template/brand/logo-full.png shop-template/brand/favicon.png
       - name: Commit PNG brand assets
