@@ -29,9 +29,6 @@ button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:poin
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--border);text-align:left}
 .stat{font-size:26px;font-weight:800;color:var(--accent)}
 </style>
-<script>
-if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js').catch(function(e){ console.log('SW failed', e); }); }); }
-</script>
 </head>
 <body>
 <header><div class="hrow">
@@ -43,6 +40,36 @@ if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ 
 <main id="app"></main>
 <script>
 "use strict";
+/* ---- Service-worker takeover (FIX 2026-12-17, v3) ----
+   Returning browsers may still be controlled by the OLD service
+   worker, which serves stale cached HTML that never registers the
+   new worker. So on load: unregister EVERY existing registration
+   first (old and new share the same ./sw.js URL, so the old one
+   cannot be told apart by scriptURL), then register ./sw.js v3
+   with updateViaCache:"none". v3's skipWaiting()+clients.claim()
+   then takes control; on controllerchange we reload ONCE so the
+   fresh page is served. The sessionStorage flag prevents a loop. */
+(function registerSW(){
+  if(!("serviceWorker" in navigator)) return;
+  var RELOAD_FLAG = "sti_sw_v3_reload";
+  navigator.serviceWorker.addEventListener("controllerchange", function(){
+    if(!sessionStorage.getItem(RELOAD_FLAG)){
+      sessionStorage.setItem(RELOAD_FLAG, "1");
+      window.location.reload();
+    }
+  });
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.getRegistrations().then(function(regs){
+      return Promise.all(regs.map(function(r){ return r.unregister().catch(function(){}); }));
+    }).then(function(){
+      return navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+    }).then(function(reg){
+      if(reg && reg.update) reg.update().catch(function(){});
+      console.log("SW registered", reg ? reg.scope : "");
+    }).catch(function(e){ console.log("SW failed", e); });
+  });
+})();
+
 /* ============================================================
    STI Electrics — PANEL ONLY (separate page, separate login)
    This file is NEVER loaded by the customer shop. It has its

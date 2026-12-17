@@ -1,4 +1,4 @@
-const CACHE = 'sti-shop-v2';
+const CACHE = 'sti-shop-v3';
 const ASSETS = ['./', './index.html', './admin.html', './manifest.json',
   './brand/sti-logo.png', './brand/sti-icon-192.png', './brand/sti-icon-512.png',
   './brand/favicon.png', './brand/sutr-robot-128.jpg', './brand/sutr-robot.jpg'];
