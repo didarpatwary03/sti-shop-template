@@ -1,11 +1,27 @@
 /**
- * My Shop — Google Sheets Admin Plugin
- * দোকান: My Shop, আপনার দোকানের ঠিকানা এখানে লিখুন
+ * STI Electrics — Google Sheets Backend (v2, rebuild)
+ * দোকান: STI Electrics, মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা
+ * প্রোপ্রাইটর: জেএম সেলিম
  *
- * ব্যবহার: Google Sheet খুলে Extensions > Apps Script-এ এই ফাইলগুলো বসান,
- * তারপর My Shop মেনু থেকে Setup Sheets চালান।
- * কোনো বাইরের লাইব্রেরি লাগে না।
+ * v2-তে যা নতুন:
+ *  - Announcements ট্যাব (প্যানেলের ঘোষণা → কাস্টমার দোকানে ব্যানার)
+ *  - doPost-এ addProduct / deleteProduct / deleteOrder / deleteCustomer /
+ *    verifyPayment / recordPaymentAgainstDue / setOrderStatus /
+ *    saveAnnouncement / deleteAnnouncement (আগে শুধু addOrder + updateProduct ছিল)
+ *  - doGet-এ orders?phone=... (নিজের অর্ডার) ও due?phone=... (নিজের বাকি)
+ *  - SHEET_ID দিয়ে খোলা যায় — container-bound না হলেও চলে
+ *
+ * সেটআপ: Sheet-এ Extensions > Apps Script-এ এই ফাইল বসিয়ে setupSheets চালান,
+ * তারপর Deploy > New deployment > Web app (Execute as Me, Anyone)।
+ * Web App URL-টি প্যানেলের Settings → Google Sheets সংযোগে বসে।
  */
+
+var SHEET_ID = '1M-366exyYPaIucohh7rAUnmKWSieHE62MsQTahUYKcg';
+
+function ss() {
+  if (SHEET_ID) return SpreadsheetApp.openById(SHEET_ID);
+  return SpreadsheetApp.getActiveSpreadsheet();
+}
 
 // ---------- শীটের নাম ও হেডার ----------
 var SHEETS = {
@@ -13,16 +29,17 @@ var SHEETS = {
   Orders: ['Order No', 'Date', 'Customer', 'Phone', 'Items', 'Total ৳', 'Payment Method', 'TrxID/Reference', 'Payment Status', 'Order Status'],
   Customers: ['Name', 'Phone', 'Shop Name', 'District', 'Type', 'Total Purchases ৳', 'Total Paid ৳', 'Due ৳'],
   Payments: ['Date', 'Order No', 'Customer', 'Method', 'TrxID', 'Amount ৳', 'Status'],
-  Settings: ['Key', 'Value']
+  Settings: ['Key', 'Value'],
+  Announcements: ['ID', 'Title', 'Message', 'Active']
 };
 
 var SHOP_DEFAULTS = [
-  ['shopName', 'My Shop'],
-  ['address', 'আপনার দোকানের ঠিকানা এখানে লিখুন'],
-  ['proprietor', 'দোকান মালিকের নাম'],
-  ['phone', ''],
-  ['email', ''],
-  ['adminEmail', ''],
+  ['shopName', 'STI Electrics'],
+  ['address', 'মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা'],
+  ['proprietor', 'জেএম সেলিম (JM Selim)'],
+  ['phone', '01722462475'],
+  ['email', 'didarpatwary03@gmail.com'],
+  ['adminEmail', 'jmsalim172@gmail.com'],
   ['bKashNumber', ''],
   ['bKashNote', 'বিকাশে টাকা পাঠিয়ে TrxID দিন'],
   ['nagadNumber', ''],
@@ -33,11 +50,10 @@ var SHOP_DEFAULTS = [
   ['currency', 'BDT ৳']
 ];
 
-// ১৩টি নমুনা প্রোডাক্ট: ID, নাম, ক্যাটাগরি, পাইকারি ৳, খুচরা ৳, Min Qty, Stock, Status
 var SEED_PRODUCTS = [
   ['P001', 'Good LED Bulb 15W', 'LED Bulb', 85, 120, 50, 500, 'In Stock'],
-  ['P002', 'Sample LED Bulb 12W', 'LED Bulb', 75, 110, 50, 450, 'In Stock'],
-  ['P003', 'Sample LED Bulb 9W', 'LED Bulb', 60, 90, 50, 300, 'In Stock'],
+  ['P002', 'STI LED Bulb 12W', 'LED Bulb', 75, 110, 50, 450, 'In Stock'],
+  ['P003', 'STI LED Bulb 9W', 'LED Bulb', 60, 90, 50, 300, 'In Stock'],
   ['P004', 'Good LED Bulb 20W', 'LED Bulb', 110, 150, 50, 200, 'In Stock'],
   ['P005', 'ABCLINE Extension Board 5-socket', 'Extension Board', 320, 450, 10, 120, 'In Stock'],
   ['P006', 'ABCLINE Multi-plug 3-socket', 'Extension Board', 180, 260, 10, 150, 'In Stock'],
@@ -58,7 +74,7 @@ var SEED_CUSTOMERS = [
 // ---------- মেনু ----------
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu('My Shop')
+    .createMenu('STI Electrics')
     .addItem('Setup Sheets', 'setupSheets')
     .addItem('Open Admin Panel', 'openAdminPanel')
     .addItem('Sync Products', 'syncProducts')
@@ -68,19 +84,19 @@ function onOpen() {
 
 function openAdminPanel() {
   var html = HtmlService.createHtmlOutputFromFile('admin')
-    .setTitle('My Shop — অ্যাডমিন প্যানেল')
+    .setTitle('STI Electrics — প্যানেল')
     .setWidth(420);
   SpreadsheetApp.getUi().showSidebar(html);
 }
 
 // ---------- সেটআপ ----------
 function setupSheets() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var s = ss();
   var created = [];
   Object.keys(SHEETS).forEach(function (name) {
-    var sheet = ss.getSheetByName(name);
+    var sheet = s.getSheetByName(name);
     if (!sheet) {
-      sheet = ss.insertSheet(name);
+      sheet = s.insertSheet(name);
       created.push(name);
     }
     var header = SHEETS[name];
@@ -94,23 +110,18 @@ function setupSheets() {
   seedIfEmpty('Products', SEED_PRODUCTS);
   seedIfEmpty('Customers', SEED_CUSTOMERS);
   seedSettings();
-  SpreadsheetApp.getUi().alert(
-    'My Shop সেটআপ সম্পন্ন হয়েছে!\n' +
-    (created.length ? 'নতুন ট্যাব: ' + created.join(', ') : 'সব ট্যাব আগে থেকেই ছিল।') +
-    '\nএখন My Shop মেনু > Open Admin Panel খুলুন।'
-  );
   return { ok: true, created: created };
 }
 
 function seedIfEmpty(sheetName, rows) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
+  var sheet = ss().getSheetByName(sheetName);
   if (sheet.getLastRow() <= 1) {
     sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
   }
 }
 
 function seedSettings() {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Settings');
+  var sheet = ss().getSheetByName('Settings');
   var existing = {};
   if (sheet.getLastRow() > 1) {
     sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues().forEach(function (r) {
@@ -126,13 +137,12 @@ function seedSettings() {
 
 function syncProducts() {
   setupSheets();
-  SpreadsheetApp.getUi().alert('প্রোডাক্ট সিঙ্ক সম্পন্ন — Products ট্যাবে ১৩টি নমুনা প্রোডাক্ট আছে।');
   return { ok: true };
 }
 
 // ---------- পড়া ----------
 function sheetRows(name) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  var sheet = ss().getSheetByName(name);
   if (!sheet || sheet.getLastRow() <= 1) return [];
   var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, SHEETS[name].length).getValues();
   return values.filter(function (r) { return r[0] !== '' && r[0] !== null; });
@@ -168,10 +178,26 @@ function getSettings() {
   return out;
 }
 
+function getAnnouncements() {
+  return sheetRows('Announcements').map(function (r) {
+    return { id: r[0], title: r[1], message: r[2], active: r[3] };
+  });
+}
+
 function getDueReport() {
   var customers = getCustomers();
   var totalDue = customers.reduce(function (s, c) { return s + Number(c.due || 0); }, 0);
   return { customers: customers, totalDue: totalDue };
+}
+
+function getDueByPhone(phone) {
+  var digits = String(phone || '').replace(/\D/g, '');
+  var cust = getCustomers().filter(function (c) {
+    var p = String(c.phone || '').replace(/\D/g, '');
+    return p === digits || p === '880' + digits.replace(/^0/, '') || ('880' + digits.replace(/^0/, '')) === p;
+  })[0];
+  if (!cust) return { due: 0, customer: null };
+  return { due: Number(cust.due || 0), customer: cust };
 }
 
 function viewDueReport() {
@@ -187,7 +213,8 @@ function viewDueReport() {
 
 // ---------- লেখা / আপডেট ----------
 function findRowByCol(name, colIndex, value) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  var sheet = ss().getSheetByName(name);
+  if (!sheet || sheet.getLastRow() <= 1) return -1;
   var values = sheet.getRange(2, colIndex, sheet.getLastRow() - 1, 1).getValues();
   for (var i = 0; i < values.length; i++) {
     if (String(values[i][0]) === String(value)) return i + 2; // 1-based + header
@@ -198,7 +225,7 @@ function findRowByCol(name, colIndex, value) {
 function updateProduct(id, wholesale, retail, stock, status) {
   var row = findRowByCol('Products', 1, id);
   if (row < 0) throw new Error('প্রোডাক্ট পাওয়া যায়নি: ' + id);
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Products');
+  var sheet = ss().getSheetByName('Products');
   sheet.getRange(row, 4).setValue(Number(wholesale));
   sheet.getRange(row, 5).setValue(Number(retail));
   sheet.getRange(row, 7).setValue(Number(stock));
@@ -207,42 +234,56 @@ function updateProduct(id, wholesale, retail, stock, status) {
 }
 
 function addProduct(product) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Products');
+  var sheet = ss().getSheetByName('Products');
+  var id = product.id || ('P' + String(100 + sheet.getLastRow()).padStart(3, '0'));
+  if (findRowByCol('Products', 1, id) > 0) throw new Error('এই ID-র প্রোডাক্ট আছে: ' + id);
   sheet.appendRow([
-    product.id, product.name, product.category,
+    id, product.name, product.category,
     Number(product.wholesale), Number(product.retail),
     Number(product.minQty || 1), Number(product.stock || 0), product.status || 'In Stock'
   ]);
-  return { ok: true, id: product.id };
+  return { ok: true, id: id };
 }
 
 function deleteProduct(id) {
   var row = findRowByCol('Products', 1, id);
   if (row < 0) throw new Error('প্রোডাক্ট পাওয়া যায়নি: ' + id);
-  SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Products').deleteRow(row);
+  ss().getSheetByName('Products').deleteRow(row);
   return { ok: true, id: id };
+}
+
+function deleteOrder(orderNo) {
+  var row = findRowByCol('Orders', 1, orderNo);
+  if (row < 0) throw new Error('অর্ডার পাওয়া যায়নি: ' + orderNo);
+  ss().getSheetByName('Orders').deleteRow(row);
+  return { ok: true, orderNo: orderNo };
+}
+
+function deleteCustomer(phone) {
+  var row = findRowByCol('Customers', 2, phone);
+  if (row < 0) throw new Error('কাস্টমার পাওয়া যায়নি: ' + phone);
+  ss().getSheetByName('Customers').deleteRow(row);
+  return { ok: true, phone: phone };
 }
 
 function addOrder(order) {
   // order: {customer, phone, items, total, method, trxId}
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName('Orders');
+  var s = ss();
+  var sheet = s.getSheetByName('Orders');
   var orderNo = 'NX-' + (1000 + sheet.getLastRow());
   var date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
   sheet.appendRow([orderNo, date, order.customer, order.phone, order.items,
     Number(order.total), order.method || 'COD', order.trxId || '',
     order.method && order.method !== 'COD' ? 'Unverified' : 'Due', 'Pending']);
-  // Payments ট্যাবে পেমেন্টের লাইন (বিকাশ/নগদ/ব্যাংক হলে)
   if (order.method && order.method !== 'COD' && order.trxId) {
-    ss.getSheetByName('Payments').appendRow([date, orderNo, order.customer, order.method, order.trxId, Number(order.total), 'Unverified']);
+    s.getSheetByName('Payments').appendRow([date, orderNo, order.customer, order.method, order.trxId, Number(order.total), 'Unverified']);
   }
-  // কাস্টমারের বাকি বাড়ান (COD / Unverified = বাকি হিসেবে)
   addToCustomerDue(order.phone, order.customer, Number(order.total));
   return { ok: true, orderNo: orderNo };
 }
 
 function addToCustomerDue(phone, name, amount) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Customers');
+  var sheet = ss().getSheetByName('Customers');
   var row = findRowByCol('Customers', 2, phone);
   if (row > 0) {
     var cur = sheet.getRange(row, 6).getValue() || 0;
@@ -255,24 +296,22 @@ function addToCustomerDue(phone, name, amount) {
 }
 
 function verifyPayment(orderNo, trxId, approved) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var pSheet = ss.getSheetByName('Payments');
+  var s = ss();
+  var pSheet = s.getSheetByName('Payments');
   var row = findRowByCol('Payments', 2, orderNo);
   if (row < 0) throw new Error('পেমেন্ট পাওয়া যায়নি: ' + orderNo);
   var status = approved ? 'Verified' : 'Rejected';
   pSheet.getRange(row, 7).setValue(status);
   var oRow = findRowByCol('Orders', 1, orderNo);
   if (oRow > 0) {
-    ss.getSheetByName('Orders').getRange(oRow, 9).setValue(approved ? 'Verified' : 'Rejected');
+    s.getSheetByName('Orders').getRange(oRow, 9).setValue(approved ? 'Verified' : 'Rejected');
   }
   if (approved) {
-    // যাচাই হওয়া পেমেন্ট কাস্টমারের বাকি কমায়
     var amount = Number(pSheet.getRange(row, 6).getValue() || 0);
     var customer = pSheet.getRange(row, 3).getValue();
-    var phone = '';
-    var cRow = -1;
-    var cSheet = ss.getSheetByName('Customers');
+    var cSheet = s.getSheetByName('Customers');
     var names = cSheet.getRange(2, 1, Math.max(cSheet.getLastRow() - 1, 1), 1).getValues();
+    var cRow = -1;
     for (var i = 0; i < names.length; i++) {
       if (String(names[i][0]) === String(customer)) { cRow = i + 2; break; }
     }
@@ -287,8 +326,8 @@ function verifyPayment(orderNo, trxId, approved) {
 }
 
 function recordPaymentAgainstDue(phone, amount, method, note) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var cSheet = ss.getSheetByName('Customers');
+  var s = ss();
+  var cSheet = s.getSheetByName('Customers');
   var row = findRowByCol('Customers', 2, phone);
   if (row < 0) throw new Error('কাস্টমার পাওয়া যায়নি: ' + phone);
   var name = cSheet.getRange(row, 1).getValue();
@@ -298,19 +337,19 @@ function recordPaymentAgainstDue(phone, amount, method, note) {
   cSheet.getRange(row, 7).setValue(paid + amt);
   cSheet.getRange(row, 8).setValue(Math.max(due - amt, 0));
   var date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
-  ss.getSheetByName('Payments').appendRow([date, 'DUE-' + phone, name, method || 'Cash', note || '', amt, 'Verified']);
+  s.getSheetByName('Payments').appendRow([date, 'DUE-' + phone, name, method || 'Cash', note || '', amt, 'Verified']);
   return { ok: true, name: name, newDue: Math.max(due - amt, 0) };
 }
 
 function setOrderStatus(orderNo, status) {
   var row = findRowByCol('Orders', 1, orderNo);
   if (row < 0) throw new Error('অর্ডার পাওয়া যায়নি: ' + orderNo);
-  SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Orders').getRange(row, 10).setValue(status);
+  ss().getSheetByName('Orders').getRange(row, 10).setValue(status);
   return { ok: true, orderNo: orderNo, status: status };
 }
 
 function saveSettings(values) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Settings');
+  var sheet = ss().getSheetByName('Settings');
   Object.keys(values).forEach(function (key) {
     var row = findRowByCol('Settings', 1, key);
     if (row > 0) sheet.getRange(row, 2).setValue(values[key]);
@@ -319,13 +358,44 @@ function saveSettings(values) {
   return { ok: true };
 }
 
+function saveAnnouncement(a) {
+  var sheet = ss().getSheetByName('Announcements');
+  var id = a.id || ('A' + String(100 + sheet.getLastRow()).padStart(3, '0'));
+  var row = findRowByCol('Announcements', 1, id);
+  if (row > 0) {
+    sheet.getRange(row, 2).setValue(a.title);
+    sheet.getRange(row, 3).setValue(a.message);
+    sheet.getRange(row, 4).setValue(a.active ? 1 : 0);
+  } else {
+    sheet.appendRow([id, a.title, a.message, a.active ? 1 : 0]);
+  }
+  return { ok: true, id: id };
+}
+
+function deleteAnnouncement(id) {
+  var row = findRowByCol('Announcements', 1, id);
+  if (row < 0) throw new Error('ঘোষণা পাওয়া যায়নি: ' + id);
+  ss().getSheetByName('Announcements').deleteRow(row);
+  return { ok: true, id: id };
+}
+
 // ---------- ওয়েব অ্যাপ (সাইট থেকে পড়া/লেখার জন্য) ----------
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'products';
   var out;
   if (action === 'products') out = getProducts();
   else if (action === 'settings') out = getSettings();
-  else if (action === 'due') out = getDueReport();
+  else if (action === 'due') out = (e.parameter && e.parameter.phone) ? getDueByPhone(e.parameter.phone) : getDueReport();
+  else if (action === 'orders') {
+    var all = getOrders();
+    if (e.parameter && e.parameter.phone) {
+      var ph = String(e.parameter.phone).replace(/\D/g, '');
+      out = all.filter(function (o) { return String(o.phone || '').replace(/\D/g, '') === ph; });
+    } else out = all;
+  }
+  else if (action === 'announcements') out = getAnnouncements();
+  else if (action === 'customers') out = getCustomers();
+  else if (action === 'payments') out = getPayments();
   else out = { error: 'অজানা action: ' + action };
   return ContentService.createTextOutput(JSON.stringify(out))
     .setMimeType(ContentService.MimeType.JSON);
@@ -336,6 +406,16 @@ function doPost(e) {
   var out;
   if (body.action === 'addOrder') out = addOrder(body.order);
   else if (body.action === 'updateProduct') out = updateProduct(body.id, body.wholesale, body.retail, body.stock, body.status);
+  else if (body.action === 'addProduct') out = addProduct(body.product);
+  else if (body.action === 'deleteProduct') out = deleteProduct(body.id);
+  else if (body.action === 'deleteOrder') out = deleteOrder(body.orderNo);
+  else if (body.action === 'deleteCustomer') out = deleteCustomer(body.phone);
+  else if (body.action === 'verifyPayment') out = verifyPayment(body.orderNo, body.trxId, body.approved);
+  else if (body.action === 'recordPaymentAgainstDue') out = recordPaymentAgainstDue(body.phone, body.amount, body.method, body.note);
+  else if (body.action === 'setOrderStatus') out = setOrderStatus(body.orderNo, body.status);
+  else if (body.action === 'saveSettings') out = saveSettings(body.values);
+  else if (body.action === 'saveAnnouncement') out = saveAnnouncement(body.announcement);
+  else if (body.action === 'deleteAnnouncement') out = deleteAnnouncement(body.id);
   else out = { error: 'অজানা action' };
   return ContentService.createTextOutput(JSON.stringify(out))
     .setMimeType(ContentService.MimeType.JSON);

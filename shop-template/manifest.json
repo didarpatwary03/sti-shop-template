@@ -1,16 +1,1 @@
-{
-  "name": "STI Electrics",
-  "short_name": "STI Electrics",
-  "description": "দোকানের অনলাইন শপ — অর্ডার, বাকি হিসাব ও পণ্যের তালিকা",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0b3d2e",
-  "theme_color": "#0b3d2e",
-  "icons": [
-    {"src": "brand/logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "brand/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "brand/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
-  ]
-}
+{"background_color":"#0b3d2e","description":"STI Electrics — পাইকারি ইলেকট্রিক পণ্যের দোকান: LED বাল্ব, এক্সটেনশন বোর্ড, সুইচ ও তার","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"brand/sti-icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"brand/sti-icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"brand/sti-icon-512.png","type":"image/png"}],"name":"STI Electrics","orientation":"portrait","scope":"./","short_name":"STI Electrics","start_url":"./index.html","theme_color":"#0b3d2e"}

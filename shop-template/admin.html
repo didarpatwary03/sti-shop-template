@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3d2e">
-<title>আমার দোকান — Shop Template</title>
+<title>STI Electrics — প্যানেল</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="brand/favicon.png">
 <style>
-:root{--bg:#f4f6f5;--surface:#fff;--text:#12211c;--dim:#5b6b64;--border:#dfe7e3;--accent:#0b6b4a;--accent2:#0b3d2e;--on:#fff;--warn:#b45309;--bad:#b91c1c}
-.dark{--bg:#0d1512;--surface:#16211c;--text:#eef5f1;--dim:#9db3a8;--border:#2a3a33;--accent:#1fae7d;--accent2:#0b3d2e}
+:root{--bg:#f4f6f5;--surface:#fff;--text:#12211c;--dim:#5b6b64;--border:#dfe7e3;--accent:#0b6b4a;--accent2:#0b3d2e;--on:#fff;--bad:#b91c1c}
+.dark{--bg:#0d1512;--surface:#16211c;--text:#eef5f1;--dim:#9db3a8;--border:#2a3a33;--accent:#1fae7d}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
 header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#0b3d2e,#0b6b4a);color:#fff;padding:14px 16px}
-.hrow{display:flex;gap:12px;align-items:center}.logo{width:52px;height:52px;border-radius:14px;background:#fff2;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;flex:none}
-.logo img{width:100%;height:100%;object-fit:cover}h1{font-size:20px;margin:0}.sub{opacity:.85;font-size:13px}
-main{max-width:760px;margin:0 auto;padding:14px 14px 96px}
+.hrow{display:flex;gap:12px;align-items:center}.logo{width:132px;height:52px;border-radius:14px;background:#fff;flex:none;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:contain}h1{font-size:20px;margin:0}.sub{opacity:.9;font-size:13px}
+main{max-width:860px;margin:0 auto;padding:14px 14px 96px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
 input,select,textarea{width:100%;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;padding:10px;font-size:15px;margin:4px 0 10px}
 label{font-size:13px;color:var(--dim);font-weight:600}
@@ -21,221 +22,535 @@ button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:poin
 .btn{background:var(--accent);color:var(--on)}.ghost{background:var(--surface);border:1px solid var(--border);color:var(--text)}
 .danger{background:#fee2e2;color:#991b1b}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
 .chips{display:flex;gap:8px;overflow:auto;padding:4px 0 10px}.chip{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
-.chip.on{background:var(--accent);color:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pimg{width:100%;height:110px;object-fit:cover;border-radius:12px;background:#e5ece8}.price{color:var(--accent);font-weight:800}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:20}
-nav button{flex:1;background:none;color:var(--dim);border-radius:0;padding:10px 2px;font-size:12px}nav button.on{color:var(--accent)}
+.chip.on{background:var(--accent);color:#fff}
 .hide{display:none!important}.muted{color:var(--dim);font-size:13px}.err{background:#fef2f2;color:#991b1c;padding:10px;border-radius:12px}
+.okmsg{background:#e6f7ee;color:#0a7d4f;padding:10px;border-radius:12px}
 .badge{font-size:11px;background:#ffffff22;border:1px solid #ffffff55;padding:5px 9px;border-radius:999px;white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid var(--border);text-align:left}
+.stat{font-size:26px;font-weight:800;color:var(--accent)}
 </style>
+<script>
+if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js').catch(function(e){ console.log('SW failed', e); }); }); }
+</script>
 </head>
 <body>
 <header><div class="hrow">
-<div class="logo" id="logoBox">🏪</div>
-<div style="flex:1"><h1 id="shopName">আমার দোকান</h1><div class="sub" id="shopMeta">আপনার স্লোগান এখানে</div></div>
-<span class="badge" id="sheetsBadge">⚪ অফলাইন — শুধু এই ফোনে</span>
+<div class="logo"><img src="brand/sti-logo.png" alt="STI Electrics"></div>
+<div style="flex:1"><h1>STI Electrics — প্যানেল</h1><div class="sub">প্রোপ্রাইটর: জেএম সেলিম • মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা</div></div>
+<span class="badge" id="sheetsBadge">⚪ অফলাইন</span>
 <button class="ghost" id="themeBtn" title="Dark/Light">🌙</button>
 </div></header>
 <main id="app"></main>
-<nav id="bottomNav"></nav>
 <script>
 "use strict";
-const KEY="shop_tpl_any_v1";
-</script>
-<script>
-const seed=()=>({settings:{shopName:"আমার দোকান",tagline:"আপনার স্লোগান এখানে লিখুন",proprietor:"দোকান মালিকের নাম",address:"দোকানের ঠিকানা এখানে লিখুন",phone:"",whatsapp:"",email:"",currency:"৳",bkash:"",nagad:"",bank:"",logo:"brand/logo.png",adminPassword:"admin123"},
-categories:[{id:1,name:"ক্যাটাগরি ১"},{id:2,name:"ক্যাটাগরি ২"},{id:3,name:"ক্যাটাগরি ৩"}],
-products:[
-{id:1,cat:1,name:"নমুনা পণ্য ১",brand:"ব্র্যান্ড",unit:"পিস",wholesale:100,retail:130,stock:50,img:"",desc:"নমুনা পণ্য — অ্যাডমিন প্যানেল থেকে বদলে নিন।",active:1},
-{id:2,cat:2,name:"নমুনা পণ্য ২",brand:"ব্র্যান্ড",unit:"পিস",wholesale:250,retail:320,stock:30,img:"",desc:"নমুনা পণ্য — অ্যাডমিন প্যানেল থেকে বদলে নিন।",active:1},
-{id:3,cat:3,name:"নমুনা পণ্য ৩",brand:"ব্র্যান্ড",unit:"পিস",wholesale:500,retail:650,stock:20,img:"",desc:"নমুনা পণ্য — অ্যাডমিন প্যানেল থেকে বদলে নিন।",active:1}],
-customers:[],orders:[],payments:[],seq:{cat:4,prod:4,cust:1,ord:1,pay:1}});
-let DB; try{DB=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){DB=seed()}
-let S={tab:"admin",cat:null,q:"",customer:JSON.parse(localStorage.getItem(KEY+"_cust")||"null"),cart:JSON.parse(localStorage.getItem(KEY+"_cart")||"{}"),admin:sessionStorage.getItem(KEY+"_adm")==="1",atab:"settings",dark:localStorage.getItem(KEY+"_dark")==="1"};
-const save=()=>localStorage.setItem(KEY,JSON.stringify(DB));
-// ---------- Google Sheets সংযোগ (Web App লিংক) ----------
-// Sheet-এর Apps Script প্লাগইন Web app হিসেবে Deploy করা থাকলে তার URL এখানে বসে।
-// URL থাকলে প্রোডাক্ট Sheet থেকে আসে আর অর্ডার Sheet-এ যায়; না থাকলে বা Sheet-এ
-// পৌঁছানো না গেলে আগের মতো এই ফোনের localStorage দিয়েই দোকান চলে।
-const SHEETS_KEY=KEY+"_sheets_url";
-const DEFAULT_SHEETS_URL="https://script.google.com/macros/s/AKfycbzwIXEWRXRuf8IEU6p_WIUMkKFaD4yOjLikrMACZQ8u8J3ahOiDgV2FAhyTtebvBJ0/exec";let sheetsUrl=localStorage.getItem(SHEETS_KEY)||DEFAULT_SHEETS_URL;
-let sheetsMode="offline"; // "connected" | "offline"
-const sheetsEndpoint=a=>sheetsUrl+(sheetsUrl.includes("?")?"&":"?")+"action="+a;
-function updateBadge(){const b=$("sheetsBadge");if(!b)return;
- if(!sheetsUrl){b.textContent="⚪ অফলাইন — শুধু এই ফোনে";return}
- b.textContent=sheetsMode==="connected"?"🟢 Sheets-এ সংযুক্ত":"⚪ অফলাইন — শুধু এই ফোনে"}
-function mapSheetProducts(rows){const cats=[],catId={};
- rows.forEach(r=>{const c=String(r.category||"অন্যান্য");if(!(c in catId)){catId[c]=cats.length+1;cats.push({id:catId[c],name:c})}});
- const prods=rows.map(r=>({id:String(r.id),cat:catId[String(r.category||"অন্যান্য")]||1,name:String(r.name||""),brand:"",unit:"পিস",
-  wholesale:Number(r.wholesale)||0,retail:Number(r.retail)||0,stock:Number(r.stock)||0,img:"",desc:"",
-  active:String(r.status||"").toLowerCase().indexOf("out")<0?1:0}));
- return {cats,prods}}
-async function syncFromSheets(){if(!sheetsUrl){sheetsMode="offline";updateBadge();return}
- try{
-  const res=await fetch(sheetsEndpoint("products"),{signal:AbortSignal.timeout(15000)});
-  if(!res.ok)throw new Error("HTTP "+res.status);
-  const rows=await res.json();
-  if(!Array.isArray(rows))throw new Error("Sheet থেকে ভুল উত্তর এসেছে");
-  if(rows.length){try{localStorage.setItem(KEY+"_local_backup",JSON.stringify(DB))}catch(e){}
-   const m=mapSheetProducts(rows);DB.categories=m.cats;DB.products=m.prods;save()}
-  try{const rs=await fetch(sheetsEndpoint("settings"),{signal:AbortSignal.timeout(15000)});
-   if(rs.ok){const st=await rs.json();
-    ["phone","email"].forEach(k=>{if(st[k])DB.settings[k]=String(st[k])});
-    if(st.currency&&String(st.currency).length<=2)DB.settings.currency=String(st.currency);save()}}catch(e){}
-  sheetsMode="connected";updateBadge();render();
- }catch(e){sheetsMode="offline";updateBadge()}}
-async function sheetsPost(body){const res=await fetch(sheetsUrl,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});return res}
-window.saveSheetsUrl=()=>{const v=($("s_sheetsUrl").value||"").trim();sheetsUrl=v;
- if(v)localStorage.setItem(SHEETS_KEY,v);else localStorage.removeItem(SHEETS_KEY);
- updateBadge();alert(v?"Web App URL সেভ হয়েছে ✅":"URL মুছে ফেলা হয়েছে — এখন অফলাইন মোডে চলবে");render();syncFromSheets()};
-window.testSheets=async()=>{const el=$("sheetsStatus");const url=($("s_sheetsUrl").value||"").trim();
- if(!url){el.innerHTML='<span class="err">⚠️ Web App URL বসানো হয়নি — উপরে URL বসিয়ে সেভ করুন</span>';return}
- el.textContent="পরীক্ষা করা হচ্ছে...";
- try{const res=await fetch(url+(url.includes("?")?"&":"?")+"action=settings",{signal:AbortSignal.timeout(15000)});
-  if(!res.ok)throw new Error("HTTP "+res.status);
-  const data=await res.json();if(data&&data.error)throw new Error(data.error);
-  el.innerHTML='<span style="color:var(--accent)">✅ সংযুক্ত — Google Sheet-এর সাথে সংযোগ হয়েছে</span>';
- }catch(e){el.innerHTML='<span class="err">❌ সংযোগ হয়নি — '+esc(e.message||"অজানা কারণ")+'</span>'}};
-const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money=n=>DB.settings.currency+Number(n||0).toLocaleString("en-IN");
-const waNum=r=>{let d=String(r||"").replace(/\D/g,"");if(d.startsWith("880"))return d;if(d.startsWith("0"))return "880"+d.slice(1);return d};
-const wa=(num,txt)=>"https://wa.me/"+waNum(num)+"?text="+encodeURIComponent(txt);
-function applyHead(){document.title=DB.settings.shopName;$("shopName").textContent=DB.settings.shopName;
-$("shopMeta").textContent=[DB.settings.tagline,DB.settings.proprietor?"প্রোপ্রাইটর: "+DB.settings.proprietor:"",DB.settings.address].filter(Boolean).join(" • ");
-$("logoBox").innerHTML=DB.settings.logo?'<img src="'+DB.settings.logo+'" alt="">':"🏪";
-document.body.classList.toggle("dark",S.dark);$("themeBtn").textContent=S.dark?"☀️":"🌙";updateBadge()}
-function nav(){const items=[["shop","🏠 দোকান"],["cart","🛒 কার্ট ("+Object.keys(S.cart).length+")"],["orders","📋 অর্ডার"],["account","👤 অ্যাকাউন্ট"]];
-$("bottomNav").innerHTML=items.map(([k,l])=>'<button class="'+(S.tab===k?"on":"")+'" onclick="go(\''+k+'\')">'+l+"</button>").join("")}
-window.go=t=>{S.tab=t;render()}; window.setCat=id=>{S.cat=id;render()};
-window.setQ=v=>{S.q=v;const el=$("search");render();const n=$("search");if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};
-</script>
-<script>
-function render(){applyHead();nav();const a=$("app");
- if(S.tab==="shop")a.innerHTML=viewShop(); else if(S.tab==="cart")a.innerHTML=viewCart();
- else if(S.tab==="orders")a.innerHTML=viewOrders(); else if(S.tab==="account")a.innerHTML=viewAccount();
- else a.innerHTML=viewAdmin(); bindImages()}
-function viewShop(){let list=DB.products.filter(p=>p.active&&(!S.cat||p.cat===S.cat)&&(!S.q||(p.name+p.brand).toLowerCase().includes(S.q.toLowerCase())));
- return '<input id="search" placeholder="🔍 পণ্য খুঁজুন..." value="'+esc(S.q)+'" oninput="setQ(this.value)">'
- +'<div class="chips"><button class="chip '+(S.cat===null?"on":"")+'" onclick="setCat(null)">সব</button>'
- +DB.categories.map(c=>'<button class="chip '+(S.cat===c.id?"on":"")+'" onclick="setCat('+c.id+')">'+esc(c.name)+"</button>").join("")+"</div>"
- +(list.length?'<div class="grid">'+list.map(p=>'<div class="card">'
- +(p.img?'<img class="pimg" src="'+p.img+'">':'<div class="pimg" style="display:flex;align-items:center;justify-content:center;font-size:38px">📦</div>')
- +"<h3 style='margin:8px 0 2px'>"+esc(p.name)+'</h3><div class="muted">'+esc(p.brand)+" • "+esc(p.unit)+"</div>"
- +'<div class="price">'+money(S.customer?p.wholesale:p.retail)+'</div><div class="muted">'+(p.stock>0?"স্টক: "+p.stock:"স্টক শেষ")+"</div>"
- +'<div class="row"><button class="ghost" onclick="chgQty('+p.id+',-1)">−</button><b>'+(S.cart[p.id]||0)+'</b><button class="btn" onclick="chgQty('+p.id+',1)">+ যোগ</button></div></div>').join("")+"</div>"
- :'<div class="card">কোনো পণ্য পাওয়া যায়নি।</div>')
- +'<div class="card"><b>যোগাযোগ:</b> '+esc(DB.settings.address)+"<br>📞 "+esc(DB.settings.phone||"-")+"<br>"
- +(DB.settings.whatsapp?'<a href="'+wa(DB.settings.whatsapp,"আসসালামু আলাইকুম, আমি অর্ডার করতে চাই")+'" target="_blank">💬 WhatsApp-এ মেসেজ করুন</a>':"")+"</div>"}
-window.chgQty=(id,d)=>{let q=(S.cart[id]||0)+d;if(q<=0)delete S.cart[id];else S.cart[id]=q;localStorage.setItem(KEY+"_cart",JSON.stringify(S.cart));render()};
-function cartItems(){return Object.entries(S.cart).map(([id,q])=>{const p=DB.products.find(x=>x.id==id);return p?{p,q,price:S.customer?p.wholesale:p.retail}:null}).filter(Boolean)}
-function viewCart(){const it=cartItems(),tot=it.reduce((s,x)=>s+x.price*x.q,0);
- if(!it.length)return '<div class="card">কার্ট খালি। দোকান থেকে পণ্য যোগ করুন।</div>';
- return '<div class="card"><h3>🛒 আপনার কার্ট</h3>'+it.map(x=>"<p>"+esc(x.p.name)+" × "+x.q+" = <b>"+money(x.price*x.q)+"</b></p>").join("")
- +"<hr><p>মোট: <b>"+money(tot)+"</b></p>"
- +'<label>পেমেন্ট</label><select id="payM"><option value="cod">ক্যাশ অন ডেলিভারি / বাকি</option><option value="bkash">বিকাশ</option><option value="nagad">নগদ</option><option value="bank">ব্যাংক</option></select>'
- +'<label>TrxID / রেফারেন্স (বিকাশ/নগদ/ব্যাংক হলে)</label><input id="payR" placeholder="TrxID">'
- +'<button class="btn" style="width:100%" onclick="placeOrder()">✅ অর্ডার করুন</button>'
- +(DB.settings.whatsapp?'<p class="muted">অর্ডারের পর WhatsApp-এও পাঠানো যাবে।</p>':"")+"</div>"}
-window.placeOrder=()=>{if(!S.customer){alert("অর্ডারের আগে অ্যাকাউন্ট ট্যাবে লগইন/রেজিস্টার করুন");S.tab="account";render();return}
- const it=cartItems(),tot=it.reduce((s,x)=>s+x.price*x.q,0),m=$("payM").value,r=$("payR").value.trim();
- const o={id:DB.seq.ord++,cust:S.customer.id,items:it.map(x=>({id:x.p.id,name:x.p.name,price:x.price,qty:x.q})),total:tot,paid:0,status:"pending",payMethod:m,payRef:r,payStatus:r?"pending_verify":"unpaid",date:new Date().toISOString()};
- it.forEach(x=>{x.p.stock=Math.max(0,x.p.stock-x.q)});DB.orders.push(o);save();S.cart={};localStorage.setItem(KEY+"_cart","{}");
- if(sheetsUrl){sheetsPost({action:"addOrder",order:{customer:S.customer.name,phone:S.customer.phone,items:o.items.map(i=>i.name+" × "+i.qty).join(", "),total:tot,method:{cod:"COD",bkash:"bKash",nagad:"Nagad",bank:"Bank"}[m]||"COD",trxId:r}}).then(async res=>{try{const d=await res.json();if(d&&d.ok){sheetsMode="connected";updateBadge()}}catch(e){}}).catch(()=>{sheetsMode="offline";updateBadge()})}
- if(DB.settings.whatsapp){window.open(wa(DB.settings.whatsapp,"নতুন অর্ডার #"+o.id+"\n"+o.items.map(i=>i.name+" × "+i.qty).join("\n")+"\nমোট: "+money(tot)+"\nক্রেতা: "+S.customer.name+" ("+S.customer.phone+")"),"_blank")}
- S.tab="orders";render()};
-</script>
-<script>
-const ST={pending:"অপেক্ষমাণ",confirmed:"নিশ্চিত",delivered:"ডেলিভারি সম্পন্ন",cancelled:"বাতিল"};
-function dueOf(cid){const bought=DB.orders.filter(o=>o.cust===cid&&o.status!=="cancelled").reduce((s,o)=>s+o.total,0);
- const paid=DB.payments.filter(p=>p.cust===cid).reduce((s,p)=>s+p.amount,0)+DB.orders.filter(o=>o.cust===cid).reduce((s,o)=>s+(o.paid||0),0);return bought-paid}
-function viewOrders(){if(!S.customer)return '<div class="card">অর্ডার দেখতে অ্যাকাউন্ট ট্যাবে লগইন করুন।</div>';
- const os=DB.orders.filter(o=>o.cust===S.customer.id).slice().reverse();
- return '<div class="card"><h3>📋 আমার অর্ডার</h3>'+(os.length?os.map(o=>"<p><b>#"+o.id+"</b> • "+new Date(o.date).toLocaleString("bn-BD")+"<br>"+o.items.map(i=>esc(i.name)+" × "+i.qty).join(", ")+"<br>মোট "+money(o.total)+" • অবস্থা: "+(ST[o.status]||o.status)+"</p>").join(""):"এখনো কোনো অর্ডার নেই।")
- +"<hr><p>মোট বাকি (due): <b>"+money(dueOf(S.customer.id))+"</b></p></div>"}
-function viewAccount(){if(S.customer){const c=S.customer;return '<div class="card"><h3>👤 '+esc(c.name)+"</h3><p>"+esc(c.phone)+"<br>"+esc(c.shopName||"")+"<br>"+esc(c.address||"")+'</p><button class="ghost" onclick="logout()">লগআউট</button></div>'}
- return '<div class="card"><h3>লগইন</h3><label>মোবাইল</label><input id="liP"><label>পাসওয়ার্ড</label><input id="liW" type="password"><button class="btn" onclick="login()">লগইন</button><p id="liE"></p></div>'
- +'<div class="card"><h3>নতুন রেজিস্ট্রেশন (পাইকারি ক্রেতা)</h3><label>নাম</label><input id="rgN"><label>মোবাইল</label><input id="rgP"><label>পাসওয়ার্ড</label><input id="rgW" type="password"><label>নিজের দোকানের নাম</label><input id="rgS"><label>ঠিকানা</label><input id="rgA"><button class="btn" onclick="register()">রেজিস্টার</button><p id="rgE"></p></div>'}
-window.login=()=>{const c=DB.customers.find(x=>x.phone===$("liP").value.trim()&&x.pass===$("liW").value);if(!c){$("liE").innerHTML='<span class="err">ভুল মোবাইল/পাসওয়ার্ড</span>';return}S.customer={id:c.id,name:c.name,phone:c.phone,shopName:c.shopName,address:c.address};localStorage.setItem(KEY+"_cust",JSON.stringify(S.customer));render()};
-window.register=()=>{const ph=$("rgP").value.trim();if(DB.customers.some(x=>x.phone===ph)){$("rgE").innerHTML='<span class="err">এই নম্বরে অ্যাকাউন্ট আছে</span>';return}
- const c={id:DB.seq.cust++,name:$("rgN").value.trim(),phone:ph,pass:$("rgW").value,shopName:$("rgS").value.trim(),address:$("rgA").value.trim()};DB.customers.push(c);save();S.customer={id:c.id,name:c.name,phone:c.phone,shopName:c.shopName,address:c.address};localStorage.setItem(KEY+"_cust",JSON.stringify(S.customer));render()};
-window.logout=()=>{S.customer=null;localStorage.removeItem(KEY+"_cust");render()};
-$("themeBtn").onclick=()=>{S.dark=!S.dark;localStorage.setItem(KEY+"_dark",S.dark?"1":"0");applyHead()};
-</script>
-<script>
-function viewAdmin(){if(!S.admin)return '<div class="card"><h3>⚙️ অ্যাডমিন লগইন</h3><label>পাসওয়ার্ড</label><input id="adW" type="password"><button class="btn" onclick="adminLogin()">প্রবেশ করুন</button><p id="adE"></p></div>';
- const tabs=[["settings","দোকান সেটিংস"],["categories","ক্যাটাগরি"],["products","প্রোডাক্ট"],["orders","অর্ডার"],["dues","বাকি খাতা"],["data","ব্যাকআপ"]];
- let h='<div class="chips">'+tabs.map(([k,l])=>'<button class="chip '+(S.atab===k?"on":"")+'" onclick="atab(\''+k+'\')">'+l+"</button>").join("")+'<button class="chip" onclick="adminOut()">লগআউট</button></div>';
- if(S.atab==="settings")h+=admSettings(); else if(S.atab==="categories")h+=admCats();
- else if(S.atab==="products")h+=admProds(); else if(S.atab==="orders")h+=admOrders();
- else if(S.atab==="dues")h+=admDues(); else h+=admData(); return h}
-window.atab=t=>{S.atab=t;render()}; window.adminOut=()=>{S.admin=false;sessionStorage.removeItem(KEY+"_adm");render()};
-window.adminLogin=()=>{if($("adW").value===DB.settings.adminPassword){S.admin=true;sessionStorage.setItem(KEY+"_adm","1");render()}else $("adE").innerHTML='<span class="err">ভুল পাসওয়ার্ড</span>'};
-function admSettings(){const s=DB.settings;const f=(k,l,t)=>'<label>'+l+'</label><input id="s_'+k+'" value="'+esc(s[k]||"")+'" '+(t||"")+">";
- return '<div class="card"><h3>দোকানের তথ্য — সব এডিট করা যাবে</h3>'
- +f("shopName","দোকানের নাম")+f("tagline","স্লোগান / ট্যাগলাইন")+f("proprietor","মালিকের নাম")+f("address","ঠিকানা")+f("phone","ফোন")+f("whatsapp","WhatsApp নম্বর")+f("email","ইমেইল")+f("currency","মুদ্রার চিহ্ন (যেমন ৳)")
- +f("bkash","বিকাশ নম্বর")+f("nagad","নগদ নম্বর")+f("bank","ব্যাংক তথ্য")
- +'<label>লোগো (ছবি আপলোড)</label><input type="file" accept="image/*" data-img="logo">'+'<button class="ghost" style="width:100%;margin-bottom:10px" onclick="useBrandLogo()">🏪 ডিফল্ট ব্র্যান্ড লোগো ব্যবহার করুন (brand/logo.png)</button>'
- +(s.logo?'<img class="pimg" style="height:70px;width:70px" src="'+s.logo+'">':"")
- +'<label>নতুন অ্যাডমিন পাসওয়ার্ড (খালি রাখলে বদলাবে না)</label><input id="s_newpw" type="password">'
- +'<button class="btn" style="width:100%" onclick="saveSettings()">💾 সেভ করুন</button></div>'
- +'<div class="card"><h3>🔗 Google Sheets সংযোগ</h3>'
- +'<p class="muted">ফ্রন্ট এন্ড (এই দোকান) আর ব্যাকএন্ড (Google Sheet) লিংক করলে সব ফোনে একই প্রোডাক্ট আর অর্ডার দেখা যাবে।</p>'
- +'<label>Google Sheets Web App URL</label><input id="s_sheetsUrl" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(sheetsUrl)+'">'
- +'<p class="muted">Google Sheet-এ Extensions &gt; Apps Script খুলে Deploy &gt; New deployment &gt; Web app দিয়ে যে Web App URL পাবেন, সেটা এখানে বসান।</p>'
- +'<div class="row"><button class="btn" onclick="saveSheetsUrl()">💾 URL সেভ করুন</button><button class="ghost" onclick="testSheets()">🔍 সংযোগ পরীক্ষা করুন</button></div>'
- +'<p id="sheetsStatus"></p></div>'}
-window.useBrandLogo=()=>{DB.settings.logo="brand/logo.png";save();alert("ডিফল্ট ব্র্যান্ড লোগো বসানো হয়েছে ✅");render()};
-window.saveSettings=()=>{["shopName","tagline","proprietor","address","phone","whatsapp","email","currency","bkash","nagad","bank"].forEach(k=>DB.settings[k]=$("s_"+k).value.trim());
- const np=$("s_newpw").value;if(np)DB.settings.adminPassword=np;save();alert("সেভ হয়েছে ✅");render()};
-function admCats(){return '<div class="card"><h3>ক্যাটাগরি (সীমাহীন)</h3>'
- +DB.categories.map(c=>'<div class="row"><input id="cat_'+c.id+'" value="'+esc(c.name)+'"><button class="ghost" onclick="saveCat('+c.id+')">সেভ</button><button class="danger" onclick="delCat('+c.id+')">ডিলিট</button></div>').join("")
- +'<div class="row"><input id="newCat" placeholder="নতুন ক্যাটাগরির নাম"><button class="btn" onclick="addCat()">+ যোগ</button></div></div>'}
-window.addCat=()=>{const v=$("newCat").value.trim();if(v){DB.categories.push({id:DB.seq.cat++,name:v});save();render()}};
-window.saveCat=id=>{const c=DB.categories.find(x=>x.id===id);c.name=$("cat_"+id).value.trim();save();render()};
-window.delCat=id=>{if(confirm("ক্যাটাগরি ডিলিট করবেন?")){DB.categories=DB.categories.filter(x=>x.id!==id);save();render()}};
-</script>
-<script>
-function prodForm(p){p=p||{id:0,cat:DB.categories[0]?.id||"",name:"",brand:"",unit:"পিস",wholesale:0,retail:0,stock:0,img:"",desc:"",active:1};const P="p"+p.id+"_";
- return '<div class="card"><h3>'+(p.id?"প্রোডাক্ট এডিট #"+p.id:"নতুন প্রোডাক্ট")+'</h3>'
- +'<label>নাম</label><input id="'+P+'name" value="'+esc(p.name)+'"><label>ব্র্যান্ড</label><input id="'+P+'brand" value="'+esc(p.brand)+'">'
- +'<label>ক্যাটাগরি</label><select id="'+P+'cat">'+DB.categories.map(c=>'<option value="'+c.id+'" '+(p.cat===c.id?"selected":"")+">"+esc(c.name)+"</option>").join("")+"</select>"
- +'<div class="row"><div><label>পাইকারি দাম</label><input id="'+P+'wh" type="number" value="'+p.wholesale+'"></div><div><label>খুচরা দাম</label><input id="'+P+'rt" type="number" value="'+p.retail+'"></div></div>'
- +'<div class="row"><div><label>স্টক</label><input id="'+P+'st" type="number" value="'+p.stock+'"></div><div><label>একক</label><input id="'+P+'un" value="'+esc(p.unit)+'"></div></div>'
- +'<label>বিবরণ</label><textarea id="'+P+'ds">'+esc(p.desc)+'</textarea><label>ছবি</label><input type="file" accept="image/*" data-img="prod'+p.id+'">'
- +(p.img?'<img class="pimg" src="'+p.img+'">':"")
- +'<label><input type="checkbox" id="'+P+'ac" style="width:auto" '+(p.active?"checked":"")+"> দোকানে দেখাবে (Active)</label>"
- +'<button class="btn" style="width:100%" onclick="saveProd('+p.id+')">💾 সেভ</button>'
- +(p.id?'<button class="danger" style="width:100%;margin-top:8px" onclick="delProd('+p.id+')">ডিলিট</button>':"")+"</div>"}
-function admProds(){return prodForm(null)+DB.products.map(p=>prodForm(p)).join("")}
-window._imgTmp={};
-function bindImages(){document.querySelectorAll("input[data-img]").forEach(inp=>{inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const k=inp.getAttribute("data-img");if(k==="logo"){DB.settings.logo=r.result;save()}else{window._imgTmp[k]=r.result}alert("ছবি তৈরি — এবার সেভ করুন");if(k==="logo")render()};r.readAsDataURL(f)}})}
-window.saveProd=id=>{const P="p"+id+"_";const g=k=>$(P+k);let p=DB.products.find(x=>x.id===id);
- const data={name:g("name").value.trim(),brand:g("brand").value.trim(),cat:Number(g("cat").value),wholesale:Number(g("wh").value)||0,retail:Number(g("rt").value)||0,stock:Number(g("st").value)||0,unit:g("un").value.trim()||"পিস",desc:g("ds").value.trim(),active:g("ac").checked?1:0,img:(window._imgTmp["prod"+id]||(p?p.img:""))};
- if(!data.name){alert("নাম দিন");return} if(p)Object.assign(p,data);else DB.products.push({id:DB.seq.prod++,...data});save();alert("সেভ হয়েছে ✅");render()};
-window.delProd=id=>{if(confirm("প্রোডাক্ট ডিলিট করবেন?")){DB.products=DB.products.filter(x=>x.id!==id);save();render()}};
-function admOrders(){const os=DB.orders.slice().reverse();if(!os.length)return '<div class="card">কোনো অর্ডার নেই।</div>';
- return '<div class="card"><h3>সব অর্ডার</h3>'+os.map(o=>{const c=DB.customers.find(x=>x.id===o.cust)||{};return "<p><b>#"+o.id+"</b> "+esc(c.name||"")+" ("+esc(c.phone||"")+")<br>"+o.items.map(i=>esc(i.name)+" × "+i.qty).join(", ")+"<br>মোট "+money(o.total)+" • পেমেন্ট: "+esc(o.payMethod)+" "+esc(o.payRef||"")+" ("+o.payStatus+")"
- +'<br><select id="os_'+o.id+'">'+Object.keys(ST).map(k=>'<option value="'+k+'" '+(o.status===k?"selected":"")+">"+ST[k]+"</option>").join("")+'</select> <button class="ghost" onclick="setStatus('+o.id+')">আপডেট</button> '
- +(c.phone?'<a href="'+wa(c.phone,"আপনার অর্ডার #"+o.id+" — "+(ST[o.status]||o.status))+'" target="_blank">WhatsApp</a>':"")+"</p><hr>"}).join("")+"</div>"}
-window.setStatus=id=>{const o=DB.orders.find(x=>x.id===id);o.status=$("os_"+id).value;if(o.payRef)o.payStatus="verified";save();render()};
-</script>
-<script>
-function admDues(){if(!DB.customers.length)return '<div class="card">কোনো কাস্টমার নেই।</div>';
- return '<div class="card"><h3>বাকি খাতা (Due Ledger)</h3><table><tr><th>কাস্টমার</th><th>বাকি</th><th></th></tr>'
- +DB.customers.map(c=>{const d=dueOf(c.id);return "<tr><td>"+esc(c.name)+"<br><span class='muted'>"+esc(c.phone)+"</span></td><td><b>"+money(d)+"</b></td><td>"
- +(d>0&&c.phone?'<a href="'+wa(c.phone,"আসসালামু আলাইকুম, "+DB.settings.shopName+" থেকে জানাচ্ছি — আপনার বাকি "+money(d)+". অনুগ্রহ করে পরিশোধ করুন।")+'" target="_blank">📩 তাগাদা</a>':"")+"</td></tr>"
- +'<tr><td colspan="3"><div class="row"><input id="pay_'+c.id+'" type="number" placeholder="জমা টাকা"><button class="ghost" onclick="addPay('+c.id+')">জমা যোগ</button></div></td></tr>'}).join('')+'</table>'
- +"<h4>সাম্প্রতিক জমা</h4>"+(DB.payments.slice().reverse().slice(0,20).map(p=>{const c=DB.customers.find(x=>x.id===p.cust)||{};return "<p>"+new Date(p.date).toLocaleDateString("bn-BD")+" — "+esc(c.name||"")+" : "+money(p.amount)+"</p>"}).join("")||"—")+"</div>"}
-window.addPay=cid=>{const v=Number($("pay_"+cid).value)||0;if(v<=0)return;DB.payments.push({id:DB.seq.pay++,cust:cid,amount:v,date:new Date().toISOString()});save();render()};
-function admData(){return '<div class="card"><h3>ব্যাকআপ / রিস্টোর</h3><p class="muted">সব ডেটা এই ব্রাউজারেই থাকে (localStorage)। নিয়মিত ব্যাকআপ ডাউনলোড করে রাখুন।</p>'
- +'<button class="btn" onclick="exportData()">⬇️ JSON ব্যাকআপ ডাউনলোড</button> <label style="display:block;margin-top:12px">রিস্টোর (JSON ফাইল)</label><input type="file" accept=".json" id="impF"><button class="ghost" onclick="importData()">⬆️ রিস্টোর করুন</button>'
- +'</div>'}
-window.exportData=()=>{const b=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="shop-backup.json";a.click()};
-window.importData=()=>{const f=$("impF").files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{DB=JSON.parse(r.result);save();alert("রিস্টোর হয়েছে ✅");render()}catch(e){alert("ভুল ফাইল")}};r.readAsText(f)};
-window.resetData=()=>{if(confirm("সব ডেটা মুছে যাবে — নিশ্চিত?")){localStorage.removeItem(KEY);DB=seed();save();S.customer=null;S.cart={};render()}};
+/* ============================================================
+   STI Electrics — PANEL ONLY (separate page, separate login)
+   This file is NEVER loaded by the customer shop. It has its
+   own login (email + password + PIN), its own localStorage keys,
+   and it is the ONLY page that writes products/settings to the
+   Sheets Web App. Customer data is never shown on the shop page.
+   ============================================================ */
+const KEY = "sti_panel_v2";
+const AUTH_KEY = KEY + "_auth";
+const WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzwIXEWRXRuf8IEU6p_WIUMkKFaD4yOjLikrMACZQ8u8J3ahOiDgV2FAhyTtebvBJ0/exec";
+const DEFAULT_EMAIL = "stielectronics231@gmail.com";
+/* SHA-256 hash of the factory password. The literal password is
+   NOT stored in this file. First login with it forces a change. */
+const FACTORY_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function sha256(t){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t))); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+const waNum = r => { let d = String(r||"").replace(/\D/g,""); if(d.startsWith("880")) return d; if(d.startsWith("0")) return "880"+d.slice(1); return d; };
+const wa = (num, txt) => "https://wa.me/" + waNum(num) + "?text=" + encodeURIComponent(txt);
+const money = n => "৳" + Number(n||0).toLocaleString("en-IN");
+
+/* ---- panel auth (local, hashed) ---- */
+function loadAuth(){
+  try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || null; } catch(e){ return null; }
+}
+function defaultAuth(){
+  return { email:DEFAULT_EMAIL, passHash:FACTORY_HASH, pinHash:"", mustChange:true, pinSetup:false,
+           failed:0, lockedUntil:0, phone:"", phoneVerified:false, verifyCodeHash:"", verifyExpires:0 };
+}
+let AUTH = loadAuth() || defaultAuth();
+if(!loadAuth()) localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH));
+const saveAuth = () => localStorage.setItem(AUTH_KEY, JSON.stringify(AUTH));
+let loggedIn = sessionStorage.getItem(KEY + "_session") === "1";
+
+/* ---- shop data (panel's own copy; Sheets is source of truth) ---- */
+const SHOP_KEY = "sti_shop_v2";
+function seed(){
+  return { settings:{ shopName:"STI Electrics", tagline:"পাইকারি ইলেকট্রিক পণ্য", proprietor:"জেএম সেলিম",
+      address:"মুজাফফরগঞ্জ বাজার, কুমিল্লা-চাঁদপুর মেইন রোড, লাকসাম, কুমিল্লা",
+      phone:"01722462475", whatsapp:"8801722462475", email:"", currency:"৳", bkash:"", nagad:"", bank:"" },
+    categories:[{id:1,name:"LED Bulb"},{id:2,name:"Extension Board"},{id:3,name:"Switch & Socket"},{id:4,name:"Wiring"}],
+    products:[
+      {id:"P001",cat:1,name:"Good LED Bulb 15W",brand:"Good LED",unit:"পিস",wholesale:85,retail:120,stock:500,img:"",desc:"",active:1},
+      {id:"P002",cat:1,name:"STI LED Bulb 12W",brand:"STI",unit:"পিস",wholesale:75,retail:110,stock:450,img:"",desc:"",active:1},
+      {id:"P003",cat:1,name:"STI LED Bulb 9W",brand:"STI",unit:"পিস",wholesale:60,retail:90,stock:300,img:"",desc:"",active:1},
+      {id:"P004",cat:1,name:"Good LED Bulb 20W",brand:"Good LED",unit:"পিস",wholesale:110,retail:150,stock:200,img:"",desc:"",active:1},
+      {id:"P005",cat:2,name:"ABCLINE Extension Board 5-socket",brand:"ABCLINE",unit:"পিস",wholesale:320,retail:450,stock:120,img:"",desc:"",active:1},
+      {id:"P006",cat:2,name:"ABCLINE Multi-plug 3-socket",brand:"ABCLINE",unit:"পিস",wholesale:180,retail:260,stock:150,img:"",desc:"",active:1},
+      {id:"P007",cat:2,name:"ABCLINE Extension Board 3-socket",brand:"ABCLINE",unit:"পিস",wholesale:220,retail:320,stock:90,img:"",desc:"",active:1},
+      {id:"P008",cat:1,name:"LED Tube Light 18W",brand:"STI",unit:"পিস",wholesale:140,retail:200,stock:180,img:"",desc:"",active:1},
+      {id:"P009",cat:3,name:"Switch 1-Gang",brand:"",unit:"পিস",wholesale:35,retail:55,stock:400,img:"",desc:"",active:1},
+      {id:"P010",cat:3,name:"Socket 3-Pin",brand:"",unit:"পিস",wholesale:45,retail:70,stock:350,img:"",desc:"",active:1},
+      {id:"P011",cat:4,name:"Electric Wire 1.0mm (per meter)",brand:"",unit:"মিটার",wholesale:18,retail:28,stock:1000,img:"",desc:"",active:1},
+      {id:"P012",cat:4,name:"Bulb Holder",brand:"",unit:"পিস",wholesale:25,retail:40,stock:250,img:"",desc:"",active:1},
+      {id:"P013",cat:3,name:"Fan Regulator",brand:"",unit:"পিস",wholesale:95,retail:140,stock:80,img:"",desc:"",active:1}],
+    customers:[], orders:[], payments:[], announcements:[],
+    seq:{cat:5, prod:14, cust:1, ord:1, pay:1, ann:1} };
+}
+let DB; try { DB = JSON.parse(localStorage.getItem(SHOP_KEY)) || seed(); } catch(e){ DB = seed(); }
+const save = () => localStorage.setItem(SHOP_KEY, JSON.stringify(DB));
+let S = { tab:"dashboard", dark: localStorage.getItem(KEY+"_dark")==="1", showProdForm:false, editProdId:null, editAnnId:null };
+let sheetsMode = "offline";
+let sheetsUrl = WEBAPP_URL;
+
+/* ---- Sheets calls (panel only) ---- */
+async function sheetsGet(action, extra){
+  const u = sheetsUrl + "?action=" + action + (extra ? "&" + extra : "");
+  const res = await fetch(u, { signal: AbortSignal.timeout(15000) });
+  if(!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+async function sheetsPost(body){
+  const res = await fetch(sheetsUrl, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body) });
+  const d = await res.json().catch(()=>({}));
+  if(!d || d.error) throw new Error((d && d.error) || "Sheet-এ পৌঁছায়নি");
+  return d;
+}
+function updateBadge(){ const b = $("sheetsBadge"); if(!b) return;
+  b.textContent = sheetsMode === "connected" ? "🟢 Sheets-এ সংযুক্ত" : "⚪ অফলাইন"; }
+async function syncFromSheets(){
+  try {
+    const rows = await sheetsGet("products");
+    if(Array.isArray(rows) && rows.length){
+      const cats = [], catId = {};
+      rows.forEach(r => { const c = String(r.category||"অন্যান্য"); if(!(c in catId)){ catId[c] = cats.length+1; cats.push({id:catId[c], name:c}); } });
+      DB.categories = cats;
+      DB.products = rows.map(r => ({ id:String(r.id), cat:catId[String(r.category||"অন্যান্য")]||1, name:String(r.name||""),
+        brand:"", unit:"পিস", wholesale:Number(r.wholesale)||0, retail:Number(r.retail)||0, stock:Number(r.stock)||0,
+        img:"", desc:"", active:String(r.status||"").toLowerCase().indexOf("out")<0 ? 1 : 0 }));
+      save();
+    }
+    try { const ann = await sheetsGet("announcements"); if(Array.isArray(ann)) { DB.announcements = ann; save(); } } catch(e){}
+    sheetsMode = "connected";
+  } catch(e){ sheetsMode = "offline"; }
+  updateBadge(); render();
+}
+
+/* ---- login: email + password + PIN, lockout, forced change ---- */
+function loginView(){
+  const locked = AUTH.lockedUntil > Date.now();
+  const mins = locked ? Math.ceil((AUTH.lockedUntil - Date.now())/60000) : 0;
+  let extra = "";
+  if(AUTH.mustChange){
+    extra = '<div class="card"><h3>🔐 প্রথম লগইন — পাসওয়ার্ড বদলান</h3>'
+    + '<p class="muted">কারখানার পাসওয়ার্ড দিয়ে ঢুকেছেন। এখনই শক্ত পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) বসান, আর দ্বিতীয় ধাপের PIN (৪–৬ সংখ্যা) সেট করুন।</p>'
+    + '<label>ইমেইল</label><input id="fcEmail" value="'+esc(AUTH.email)+'">'
+    + '<label>নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label><input id="fcPass" type="password">'
+    + '<label>নতুন পাসওয়ার্ড আবার</label><input id="fcPass2" type="password">'
+    + '<label>দ্বিতীয় ধাপের PIN (৪–৬ সংখ্যা)</label><input id="fcPin" inputmode="numeric" maxlength="6" placeholder="যেমন: 482917">'
+    + '<button class="btn" style="width:100%" onclick="forceChange()">💾 নতুন পাসওয়ার্ড + PIN সেভ করুন</button><p id="fcE"></p></div>';
+  }
+  return '<div class="card"><h3>🔐 প্যানেল লগইন</h3>'
+  + '<label>ইমেইল</label><input id="lgEmail" value="'+esc(AUTH.email)+'" placeholder="stielectronics231@gmail.com">'
+  + '<label>পাসওয়ার্ড</label><input id="lgPass" type="password">'
+  + '<label>দ্বিতীয় ধাপের PIN</label><input id="lgPin" inputmode="numeric" maxlength="6" placeholder="৪–৬ সংখ্যার PIN">'
+  + (locked ? '<p class="err">⛔ ৫ বার ভুল হয়েছে — '+mins+' মিনিট পর আবার চেষ্টা করুন।</p>'
+            : '<button class="btn" style="width:100%" onclick="doLogin()">প্রবেশ করুন</button>')
+  + '<p id="lgE"></p><p class="muted">ভুল চেষ্টা: '+AUTH.failed+'/৫ • ফোন দিয়েও লগইন করা যায় (Settings → প্যানেল অ্যাকাউন্টে ফোন যোগ করুন)।</p></div>' + extra;
+}
+window.doLogin = async () => {
+  if(AUTH.lockedUntil > Date.now()){ render(); return; }
+  const email = $("lgEmail").value.trim().toLowerCase();
+  const passH = await sha256($("lgPass").value);
+  const pinH = await sha256($("lgPin").value.trim());
+  const phoneLogin = AUTH.phone && (email === AUTH.phone || email === waNum(AUTH.phone));
+  const emailOk = email === AUTH.email.toLowerCase() || phoneLogin;
+  const pinOk = !AUTH.pinSetup || pinH === AUTH.pinHash;
+  if(emailOk && passH === AUTH.passHash && pinOk){
+    AUTH.failed = 0; saveAuth();
+    loggedIn = true; sessionStorage.setItem(KEY + "_session", "1");
+    render(); syncFromSheets();
+  } else {
+    AUTH.failed++;
+    if(AUTH.failed >= 5){ AUTH.lockedUntil = Date.now() + 5*60*1000; AUTH.failed = 0; }
+    saveAuth();
+    $("lgE").innerHTML = '<span class="err">ভুল ইমেইল / পাসওয়ার্ড / PIN (' + AUTH.failed + '/৫)</span>';
+    render();
+  }
+};
+window.forceChange = async () => {
+  const p1 = $("fcPass").value, p2 = $("fcPass2").value, pin = $("fcPin").value.trim();
+  if(p1.length < 8){ $("fcE").innerHTML = '<span class="err">পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে</span>'; return; }
+  if(p1 !== p2){ $("fcE").innerHTML = '<span class="err">দুইবার একই পাসওয়ার্ড দিন</span>'; return; }
+  if(!/^\d{4,6}$/.test(pin)){ $("fcE").innerHTML = '<span class="err">PIN ৪–৬ সংখ্যার হতে হবে</span>'; return; }
+  AUTH.email = $("fcEmail").value.trim().toLowerCase();
+  AUTH.passHash = await sha256(p1);
+  AUTH.pinHash = await sha256(pin);
+  AUTH.pinSetup = true; AUTH.mustChange = false; AUTH.failed = 0; AUTH.lockedUntil = 0;
+  saveAuth();
+  alert("নতুন পাসওয়ার্ড + PIN সেভ হয়েছে ✅ এখন লগইন করুন");
+  render();
+};
+window.panelLogout = () => { loggedIn = false; sessionStorage.removeItem(KEY + "_session"); render(); };
+
+/* ---- render / tabs ---- */
+function render(){
+  document.body.classList.toggle("dark", S.dark);
+  $("themeBtn").textContent = S.dark ? "☀️" : "🌙";
+  updateBadge();
+  const a = $("app");
+  if(!loggedIn){ a.innerHTML = loginView(); return; }
+  const tabs = [["dashboard","📊 ড্যাশবোর্ড"],["products","📦 প্রোডাক্ট"],["orders","📋 অর্ডার"],["customers","👥 কাস্টমার"],["dues","💰 বাকি খাতা"],["payments","💳 পেমেন্ট যাচাই"],["announce","📢 ঘোষণা"],["settings","⚙️ সেটিংস"]];
+  let h = '<div class="chips">' + tabs.map(([k,l]) => '<button class="chip '+(S.tab===k?"on":"")+'" onclick="goTab(\''+k+'\')">'+l+"</button>").join("")
+    + '<button class="chip" onclick="panelLogout()">🚪 লগআউট</button></div>';
+  if(S.tab==="dashboard") h += viewDashboard();
+  else if(S.tab==="products") h += viewProducts();
+  else if(S.tab==="orders") h += viewOrders();
+  else if(S.tab==="customers") h += viewCustomers();
+  else if(S.tab==="dues") h += viewDues();
+  else if(S.tab==="payments") h += viewPayments();
+  else if(S.tab==="announce") h += viewAnnounce();
+  else h += viewSettings();
+  a.innerHTML = h;
+  bindPhotoInputs();
+}
+window.goTab = t => { S.tab = t; S.showProdForm = false; S.editProdId = null; render(); };
+
+function dueOf(cid){
+  const bought = DB.orders.filter(o=>o.cust===cid && o.status!=="cancelled").reduce((s,o)=>s+o.total,0);
+  const paid = DB.payments.filter(p=>p.cust===cid).reduce((s,p)=>s+p.amount,0)
+             + DB.orders.filter(o=>o.cust===cid).reduce((s,o)=>s+(o.paid||0),0);
+  return bought - paid;
+}
+const ST = { pending:"অপেক্ষমাণ", confirmed:"নিশ্চিত", delivered:"ডেলিভারি সম্পন্ন", cancelled:"বাতিল" };
+
+function viewDashboard(){
+  const totalDue = DB.customers.reduce((s,c)=>s+dueOf(c.id),0);
+  const today = DB.orders.filter(o => String(o.date||"").slice(0,10) === new Date().toISOString().slice(0,10)).length;
+  return '<div class="row">'
+  + '<div class="card"><div class="stat">'+DB.products.length+'</div><div class="muted">প্রোডাক্ট (সীমাহীন)</div></div>'
+  + '<div class="card"><div class="stat">'+DB.orders.length+'</div><div class="muted">মোট অর্ডার</div></div>'
+  + '<div class="card"><div class="stat">'+money(totalDue)+'</div><div class="muted">মোট বাকি</div></div>'
+  + '<div class="card"><div class="stat">'+today+'</div><div class="muted">আজকের অর্ডার</div></div></div>'
+  + '<div class="card"><h3>সাম্প্রতিক অর্ডার</h3>'
+  + (DB.orders.length ? DB.orders.slice().reverse().slice(0,5).map(o => "<p><b>#"+esc(String(o.id))+"</b> • মোট "+money(o.total)+" • "+esc(ST[o.status]||o.status||"")+"</p>").join("") : "এখনো কোনো অর্ডার নেই।")
+  + "</div>"
+  + '<div class="card"><h3>Sheet সংযোগ: '+sheetsMode+'</h3><p class="muted">প্রোডাক্ট/অর্ডার Sheet থেকে আসে আর Sheet-এ যায়। URL বদলাতে Settings → Google Sheets সংযোগ দেখুন।</p></div>';
+}
+
+/* ---- products ---- */
+function prodForm(p){
+  p = p || { id:"", cat:DB.categories[0]?.id||"", name:"", brand:"", unit:"পিস", wholesale:0, retail:0, stock:0, img:"", desc:"", active:1 };
+  const P = "pf_";
+  return '<div class="card"><h3>'+(p.id ? "প্রোডাক্ট এডিট — " + esc(String(p.id)) : "➕ নতুন প্রোডাক্ট")+'</h3>'
+  + '<label>নাম</label><input id="'+P+'name" value="'+esc(p.name)+'">'
+  + '<label>ব্র্যান্ড</label><input id="'+P+'brand" value="'+esc(p.brand||"")+'">'
+  + '<label>ক্যাটাগরি</label><select id="'+P+'cat">'+DB.categories.map(c=>'<option value="'+c.id+'" '+(String(p.cat)===String(c.id)?"selected":"")+">"+esc(c.name)+"</option>").join("")+"</select>"
+  + '<div class="row"><div><label>পাইকারি দাম</label><input id="'+P+'wh" type="number" value="'+p.wholesale+'"></div><div><label>খুচরা দাম</label><input id="'+P+'rt" type="number" value="'+p.retail+'"></div></div>'
+  + '<div class="row"><div><label>স্টক</label><input id="'+P+'st" type="number" value="'+p.stock+'"></div><div><label>একক</label><input id="'+P+'un" value="'+esc(p.unit||"পিস")+'"></div></div>'
+  + '<label>বিবরণ</label><textarea id="'+P+'ds">'+esc(p.desc||"")+'</textarea>'
+  + '<label>ছবি</label><input type="file" accept="image/*" data-photo="prod">'
+  + (p.img ? '<img src="'+p.img+'" style="width:80px;height:80px;object-fit:cover;border-radius:12px">' : "")
+  + '<label><input type="checkbox" id="'+P+'ac" style="width:auto" '+(p.active?"checked":"")+'> দোকানে দেখাবে (Active)</label>'
+  + '<button class="btn" style="width:100%" onclick="saveProd(\''+esc(String(p.id))+'\')">💾 সেভ করুন (Sheet-এও যাবে)</button>'
+  + '<p id="prodMsg" class="muted"></p></div>';
+}
+function viewProducts(){
+  const edit = S.editProdId ? DB.products.find(x => String(x.id) === String(S.editProdId)) : null;
+  let h = '<div class="card"><button class="btn" style="width:100%;font-size:16px;padding:14px" onclick="toggleProdForm()">➕ নতুন প্রোডাক্ট যোগ করুন</button>'
+  + '<p class="muted">মোট প্রোডাক্ট: '+DB.products.length+' — কোনো লিমিট নেই, যত খুশি যোগ করা যাবে।</p></div>';
+  if(S.showProdForm) h += prodForm(null);
+  if(edit) h += prodForm(edit);
+  h += '<div class="card"><h3>প্রোডাক্ট লিস্ট</h3>' + DB.products.map(p =>
+    '<div class="row" style="border-bottom:1px solid var(--border);padding:8px 0"><div><b>'+esc(p.name)+'</b><br><span class="muted">'+esc(String(p.id))+' • পাইকারি '+money(p.wholesale)+' • খুচরা '+money(p.retail)+' • স্টক '+p.stock+'</span></div>'
+    + '<div style="flex:none;display:flex;gap:6px"><button class="ghost" onclick="editProd(\''+esc(String(p.id))+'\')">এডিট</button>'
+    + '<button class="danger" onclick="delProd(\''+esc(String(p.id))+'\')">ডিলিট</button></div></div>').join("") + "</div>";
+  return h;
+}
+window.toggleProdForm = () => { S.showProdForm = !S.showProdForm; S.editProdId = null; render(); };
+window.editProd = id => { S.editProdId = id; S.showProdForm = false; render(); };
+let _prodImg = "";
+function bindPhotoInputs(){
+  document.querySelectorAll("input[data-photo]").forEach(inp => {
+    inp.onchange = () => {
+      const f = inp.files[0]; if(!f) return;
+      const img = new Image();
+      img.onload = () => {
+        const max = 512, sc = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width*sc); cv.height = Math.round(img.height*sc);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        _prodImg = cv.toDataURL("image/jpeg", 0.85);
+        alert("ছবি তৈরি ✅ — এবার সেভ করুন");
+      };
+      img.src = URL.createObjectURL(f);
+    };
+  });
+}
+window.saveProd = async (id) => {
+  const g = k => $("pf_"+k);
+  const catName = (DB.categories.find(c => String(c.id) === String(g("cat").value)) || {}).name || "";
+  const data = { name:g("name").value.trim(), brand:g("brand").value.trim(), category:catName,
+    cat:Number(g("cat").value), wholesale:Number(g("wh").value)||0, retail:Number(g("rt").value)||0,
+    stock:Number(g("st").value)||0, unit:g("un").value.trim()||"পিস", desc:g("ds").value.trim(),
+    active:g("ac").checked ? 1 : 0, img:_prodImg || "" };
+  if(!data.name){ alert("নাম দিন"); return; }
+  const msg = $("prodMsg");
+  let p = id ? DB.products.find(x => String(x.id) === String(id)) : null;
+  if(p){ if(!_prodImg) data.img = p.img; Object.assign(p, data); }
+  else {
+    const newId = "P" + String(100 + DB.seq.prod++).padStart(3, "0");
+    p = { id:newId, ...data }; DB.products.push(p);
+  }
+  if(_prodImg) p.img = _prodImg;
+  save();
+  /* ---- MUST go to Sheets, not only local ---- */
+  try {
+    if(id){
+      await sheetsPost({ action:"updateProduct", id:String(p.id), wholesale:p.wholesale, retail:p.retail, stock:p.stock, status:p.active?"In Stock":"Out of Stock" });
+    } else {
+      await sheetsPost({ action:"addProduct", product:{ id:String(p.id), name:p.name, category:catName,
+        wholesale:p.wholesale, retail:p.retail, minQty:1, stock:p.stock, status:"In Stock" } });
+    }
+    sheetsMode = "connected";
+    if(msg) msg.innerHTML = '<span style="color:var(--accent)">✅ সেভ হয়েছে — Sheet-এও গেছে</span>';
+  } catch(e){
+    sheetsMode = "offline";
+    if(msg) msg.innerHTML = '<span class="err">⚠️ এই ফোনে সেভ হয়েছে, কিন্তু Sheet-এ যায়নি ('+esc(e.message)+') — Web App আবার Deploy করা লাগতে পারে (Settings দেখুন)।</span>';
+  }
+  _prodImg = ""; updateBadge();
+  S.showProdForm = false; S.editProdId = null;
+  setTimeout(render, 800);
+};
+window.delProd = async (id) => {
+  const p = DB.products.find(x => String(x.id) === String(id));
+  if(!p) return;
+  if(!confirm("এই প্রোডাক্টটি মুছবেন?\n" + p.name + " (" + id + ")")) return;
+  DB.products = DB.products.filter(x => String(x.id) !== String(id)); save();
+  try { await sheetsPost({ action:"deleteProduct", id:String(id) }); }
+  catch(e){ alert("এই ফোন থেকে মুছেছে, Sheet থেকে মুছতে Web App আবার Deploy লাগতে পারে: " + e.message); }
+  render();
+};
+
+/* ---- orders / customers / dues / payments ---- */
+function viewOrders(){
+  const os = DB.orders.slice().reverse();
+  if(!os.length) return '<div class="card">কোনো অর্ডার নেই।</div>';
+  return '<div class="card"><h3>সব অর্ডার</h3>' + os.map(o => {
+    const c = DB.customers.find(x => x.id === o.cust) || {};
+    return "<p><b>#"+esc(String(o.id))+"</b> "+esc(c.name||"")+" ("+esc(c.phone||"")+")<br>"
+    + (Array.isArray(o.items) ? o.items.map(i=>esc(i.name)+" × "+i.qty).join(", ") : esc(String(o.items||"")))
+    + "<br>মোট "+money(o.total)+" • পেমেন্ট: "+esc(o.payMethod||"")+" "+esc(o.payRef||"")+" ("+esc(o.payStatus||"")+")"
+    + '<br><select id="os_'+esc(String(o.id))+'">' + Object.keys(ST).map(k=>'<option value="'+k+'" '+(o.status===k?"selected":"")+">"+ST[k]+"</option>").join("") + '</select> '
+    + '<button class="ghost" onclick="setStatus(\''+esc(String(o.id))+'\')">আপডেট</button> '
+    + '<button class="danger" onclick="delOrder(\''+esc(String(o.id))+'\')">ডিলিট</button> '
+    + (c.phone ? '<a href="'+wa(c.phone, "আপনার অর্ডার #"+o.id+" — "+(ST[o.status]||o.status))+'" target="_blank" rel="noopener">WhatsApp</a>' : "")
+    + "</p><hr>";
+  }).join("") + "</div>";
+}
+window.setStatus = async (id) => {
+  const o = DB.orders.find(x => String(x.id) === String(id)); if(!o) return;
+  o.status = $("os_"+id).value;
+  if(o.payRef) o.payStatus = "verified";
+  save();
+  try { await sheetsPost({ action:"setOrderStatus", orderNo:String(o.sheetNo||o.id), status:o.status }); } catch(e){}
+  render();
+};
+window.delOrder = async (id) => {
+  const o = DB.orders.find(x => String(x.id) === String(id)); if(!o) return;
+  if(!confirm("এই অর্ডারটি মুছবেন? #"+id)) return;
+  DB.orders = DB.orders.filter(x => String(x.id) !== String(id)); save();
+  try { await sheetsPost({ action:"deleteOrder", orderNo:String(o.sheetNo||o.id) }); } catch(e){}
+  render();
+};
+function viewCustomers(){
+  if(!DB.customers.length) return '<div class="card">কোনো কাস্টমার নেই।</div>';
+  return '<div class="card"><h3>কাস্টমার</h3>' + DB.customers.map(c =>
+    '<div style="border-bottom:1px solid var(--border);padding:8px 0"><b>'+esc(c.name)+'</b> ('+esc(c.phone)+')<br>'
+    + '<span class="muted">'+esc(c.shopName||"")+' • '+esc([c.village,c.road,c.upazila,c.district].filter(Boolean).join(", ")||c.address||"")+'</span><br>'
+    + 'বাকি: <b>'+money(dueOf(c.id))+'</b> '
+    + '<button class="danger" onclick="delCust('+c.id+')">ডিলিট</button></div>').join("") + "</div>";
+}
+window.delCust = async (cid) => {
+  const c = DB.customers.find(x => x.id === cid); if(!c) return;
+  if(!confirm("এই কাস্টমারকে মুছবেন?\n" + c.name + " (" + c.phone + ") — তার অর্ডারগুলো থাকবে।")) return;
+  DB.customers = DB.customers.filter(x => x.id !== cid); save();
+  try { await sheetsPost({ action:"deleteCustomer", phone:String(c.phone) }); } catch(e){}
+  render();
+};
+function viewDues(){
+  if(!DB.customers.length) return '<div class="card">কোনো কাস্টমার নেই।</div>';
+  return '<div class="card"><h3>বাকি খাতা (Due Ledger)</h3><table><tr><th>কাস্টমার</th><th>বাকি</th><th></th></tr>'
+  + DB.customers.map(c => { const d = dueOf(c.id); return "<tr><td>"+esc(c.name)+"<br><span class='muted'>"+esc(c.phone)+"</span></td><td><b>"+money(d)+"</b></td><td>"
+    + (d>0 && c.phone ? '<a href="'+wa(c.phone, "আসসালামু আলাইকুম, "+DB.settings.shopName+" থেকে জানাচ্ছি — আপনার বাকি "+money(d)+". অনুগ্রহ করে পরিশোধ করুন।")+'" target="_blank" rel="noopener">📩 তাগাদা</a>' : "") + "</td></tr>"
+    + '<tr><td colspan="3"><div class="row"><input id="pay_'+c.id+'" type="number" placeholder="জমা টাকা"><button class="ghost" onclick="addPay('+c.id+')">জমা যোগ</button></div></td></tr>'; }).join("") + '</table>'
+  + "<h4>সাম্প্রতিক জমা</h4>" + (DB.payments.slice().reverse().slice(0,20).map(p => {
+      const c = DB.customers.find(x => x.id === p.cust) || {};
+      return "<p>"+esc(String(p.date||"").slice(0,10))+" — "+esc(c.name||"")+" : "+money(p.amount)+"</p>"; }).join("") || "—") + "</div>";
+}
+window.addPay = async (cid) => {
+  const v = Number($("pay_"+cid).value)||0; if(v <= 0) return;
+  const c = DB.customers.find(x => x.id === cid);
+  DB.payments.push({ id:DB.seq.pay++, cust:cid, amount:v, date:new Date().toISOString() }); save();
+  try { await sheetsPost({ action:"recordPaymentAgainstDue", phone:String(c.phone), amount:v, method:"Cash", note:"বাকি জমা" }); } catch(e){}
+  render();
+};
+function viewPayments(){
+  const list = DB.orders.filter(o => o.payRef);
+  if(!list.length) return '<div class="card"><b>পেমেন্ট যাচাই (বিকাশ / নগদ / ব্যাংক)</b><p class="muted">TrxID-সহ কোনো পেমেন্ট এখনো আসেনি।</p></div>';
+  return '<div class="card"><b>পেমেন্ট যাচাই (বিকাশ / নগদ / ব্যাংক)</b><p class="muted">TrxID মিলিয়ে Verified / Rejected করুন — Verified হলে কাস্টমারের বাকি কমে যাবে।</p>'
+  + list.map(o => "<p><b>#"+esc(String(o.id))+"</b> • "+esc(o.payMethod||"")+" • TrxID: "+esc(o.payRef||"")+" • "+money(o.total)+" • "+esc(o.payStatus||"")
+    + '<br><button class="btn" onclick="verifyPay(\''+esc(String(o.id))+'\',true)">✓ Verified</button> '
+    + '<button class="danger" onclick="verifyPay(\''+esc(String(o.id))+'\',false)">✗ Rejected</button></p><hr>').join("") + "</div>";
+}
+window.verifyPay = async (id, ok) => {
+  const o = DB.orders.find(x => String(x.id) === String(id)); if(!o) return;
+  o.payStatus = ok ? "verified" : "rejected";
+  if(ok) o.paid = o.total;
+  save();
+  try { await sheetsPost({ action:"verifyPayment", orderNo:String(o.sheetNo||o.id), trxId:String(o.payRef||""), approved:ok }); } catch(e){}
+  render();
+};
+
+/* ---- announcements ---- */
+function viewAnnounce(){
+  const edit = S.editAnnId ? DB.announcements.find(x => String(x.id) === String(S.editAnnId)) : null;
+  let h = '<div class="card"><button class="btn" style="width:100%" onclick="newAnn()">➕ নতুন ঘোষণা লিখুন</button>'
+  + '<p class="muted">ঘোষণা কাস্টমার দোকানের উপরে ব্যানার হিসেবে দেখাবে।</p></div>';
+  if(S.editAnnId !== null){
+    const a = edit || { id:"", title:"", message:"", active:1 };
+    h += '<div class="card"><h3>'+(a.id ? "ঘোষণা এডিট" : "নতুন ঘোষণা")+'</h3>'
+    + '<label>শিরোনাম</label><input id="anTitle" value="'+esc(a.title)+'">'
+    + '<label>মেসেজ</label><textarea id="anMsg">'+esc(a.message)+'</textarea>'
+    + '<label><input type="checkbox" id="anActive" style="width:auto" '+(a.active?"checked":"")+'> চালু (দোকানে দেখাবে)</label>'
+    + '<button class="btn" style="width:100%" onclick="saveAnn(\''+esc(String(a.id))+'\')">💾 সেভ করুন</button></div>';
+  }
+  h += '<div class="card"><h3>ঘোষণার তালিকা</h3>' + (DB.announcements.length ? DB.announcements.map(a =>
+    '<div style="border-bottom:1px solid var(--border);padding:8px 0"><b>'+esc(a.title)+'</b> '+(a.active?'<span style="color:var(--accent)">● চালু</span>':'<span class="muted">○ বন্ধ</span>')+'<br><span class="muted">'+esc(a.message)+'</span><br>'
+    + '<button class="ghost" onclick="editAnn(\''+esc(String(a.id))+'\')">এডিট</button> '
+    + '<button class="danger" onclick="delAnn(\''+esc(String(a.id))+'\')">ডিলিট</button></div>').join("") : "কোনো ঘোষণা নেই।") + "</div>";
+  return h;
+}
+window.newAnn = () => { S.editAnnId = "new"; render(); };
+window.editAnn = id => { S.editAnnId = id; render(); };
+window.saveAnn = async (id) => {
+  const a = { title:$("anTitle").value.trim(), message:$("anMsg").value.trim(), active:$("anActive").checked ? 1 : 0 };
+  if(!a.title){ alert("শিরোনাম দিন"); return; }
+  let rec;
+  if(id && id !== "new"){ rec = DB.announcements.find(x => String(x.id) === String(id)); if(rec) Object.assign(rec, a); }
+  if(!rec){ rec = { id:"A"+(DB.seq.ann++), ...a }; DB.announcements.push(rec); }
+  save();
+  try { await sheetsPost({ action:"saveAnnouncement", announcement:rec }); } catch(e){}
+  S.editAnnId = null; render();
+};
+window.delAnn = async (id) => {
+  const a = DB.announcements.find(x => String(x.id) === String(id)); if(!a) return;
+  if(!confirm("এই ঘোষণাটি মুছবেন?\n" + a.title)) return;
+  DB.announcements = DB.announcements.filter(x => String(x.id) !== String(id)); save();
+  try { await sheetsPost({ action:"deleteAnnouncement", id:String(id) }); } catch(e){}
+  render();
+};
+
+/* ---- settings: shop info, Sheets, panel account ---- */
+function viewSettings(){
+  const s = DB.settings;
+  const f = (k,l) => '<label>'+l+'</label><input id="s_'+k+'" value="'+esc(s[k]||"")+'">';
+  return '<div class="card"><h3>দোকানের তথ্য — সব এডিট করা যাবে</h3>'
+  + f("shopName","দোকানের নাম") + f("tagline","স্লোগান / ট্যাগলাইন") + f("proprietor","মালিকের নাম") + f("address","ঠিকানা")
+  + f("phone","ফোন") + f("whatsapp","WhatsApp নম্বর") + f("email","ইমেইল") + f("currency","মুদ্রার চিহ্ন (যেমন ৳)")
+  + f("bkash","বিকাশ নম্বর") + f("nagad","নগদ নম্বর") + f("bank","ব্যাংক তথ্য")
+  + '<button class="btn" style="width:100%" onclick="saveShopSettings()">💾 সেভ করুন</button></div>'
+  + '<div class="card"><h3>🔗 Google Sheets সংযোগ</h3>'
+  + '<p class="muted">Web App URL বসানো থাকলে প্রোডাক্ট/অর্ডার Sheet-এ যাবে আর Sheet থেকে আসবে।</p>'
+  + '<label>Google Sheets Web App URL</label><input id="s_sheetsUrl" value="'+esc(sheetsUrl)+'">'
+  + '<div class="row"><button class="btn" onclick="saveSheetsUrl()">💾 URL সেভ করুন</button><button class="ghost" onclick="testSheets()">🔍 সংযোগ পরীক্ষা করুন</button></div>'
+  + '<p id="sheetsStatus"></p></div>'
+  + '<div class="card"><h3>👤 প্যানেল অ্যাকাউন্ট</h3>'
+  + '<p class="muted">লগইন ইমেইল: <b>'+esc(AUTH.email)+'</b>' + (AUTH.phone ? ' • ফোন: <b>'+esc(AUTH.phone)+'</b> ' + (AUTH.phoneVerified ? '(✓ ভেরিফায়েড)' : '(ভেরিফায়েড না)') : ' • ফোন যোগ করা হয়নি') + '</p>'
+  + '<label>বর্তমান পাসওয়ার্ড</label><input id="acCur" type="password">'
+  + '<label>নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)</label><input id="acNew" type="password">'
+  + '<label>নতুন পাসওয়ার্ড আবার</label><input id="acNew2" type="password">'
+  + '<button class="btn" style="width:100%" onclick="changePass()">🔐 পাসওয়ার্ড বদলান</button><p id="acE"></p>'
+  + '<hr><label>নতুন ইমেইল</label><input id="acEmail" value="'+esc(AUTH.email)+'">'
+  + '<button class="ghost" style="width:100%" onclick="changeEmail()">✉️ ইমেইল বদলান</button>'
+  + '<hr><label>ফোন নম্বর (লগইনের জন্য)</label><input id="acPhone" inputmode="tel" placeholder="01XXXXXXXXX" value="'+esc(AUTH.phone)+'">'
+  + '<div class="row"><button class="ghost" onclick="sendPhoneCode()">📲 ভেরিফিকেশন কোড পাঠান</button></div>'
+  + '<p class="muted">কোডটি আপনার WhatsApp-এ পাঠানো হবে (SMS সার্ভিস নেই বলে WhatsApp-এ কোড যায়)। কোডটি নিচে বসিয়ে ভেরিফাই করুন।</p>'
+  + '<label>৬ সংখ্যার কোড</label><input id="acCode" inputmode="numeric" maxlength="6" placeholder="______">'
+  + '<button class="ghost" style="width:100%" onclick="verifyPhoneCode()">✓ ফোন ভেরিফাই করুন</button><p id="acPhoneE"></p></div>'
+  + '<div class="card"><h3>💾 ব্যাকআপ</h3><p class="muted">সব ডেটা Sheet-এ থাকে। এখান থেকে JSON ব্যাকআপ ডাউনলোড করে রাখতে পারেন। (একসাথে সব মুছার কোনো বাটন নেই — ডেটা একটা একটা করে মুছতে হয়।)</p>'
+  + '<button class="btn" onclick="exportData()">⬇️ JSON ব্যাকআপ ডাউনলোড</button></div>';
+}
+window.saveShopSettings = () => {
+  ["shopName","tagline","proprietor","address","phone","whatsapp","email","currency","bkash","nagad","bank"]
+    .forEach(k => DB.settings[k] = $("s_"+k).value.trim());
+  save(); alert("সেভ হয়েছে ✅"); render();
+};
+window.saveSheetsUrl = () => {
+  const v = $("s_sheetsUrl").value.trim();
+  sheetsUrl = v || WEBAPP_URL;
+  updateBadge(); alert(v ? "Web App URL সেভ হয়েছে ✅" : "URL খালি — ডিফল্ট URL ব্যবহার হবে");
+  render(); syncFromSheets();
+};
+window.testSheets = async () => {
+  const el = $("sheetsStatus");
+  if(!sheetsUrl){ el.innerHTML = '<span class="err">⚠️ Web App URL বসানো হয়নি</span>'; return; }
+  el.textContent = "পরীক্ষা করা হচ্ছে...";
+  try {
+    const data = await sheetsGet("settings");
+    if(data && data.error) throw new Error(data.error);
+    sheetsMode = "connected"; updateBadge();
+    el.innerHTML = '<span style="color:var(--accent)">✅ সংযুক্ত — Google Sheet-এর সাথে সংযোগ হয়েছে</span>';
+  } catch(e){ sheetsMode = "offline"; updateBadge();
+    el.innerHTML = '<span class="err">❌ সংযোগ হয়নি — '+esc(e.message||"অজানা কারণ")+'</span>'; }
+};
+window.changePass = async () => {
+  const curH = await sha256($("acCur").value);
+  if(curH !== AUTH.passHash){ $("acE").innerHTML = '<span class="err">বর্তমান পাসওয়ার্ড ভুল</span>'; return; }
+  const n1 = $("acNew").value, n2 = $("acNew2").value;
+  if(n1.length < 8){ $("acE").innerHTML = '<span class="err">নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে</span>'; return; }
+  if(n1 !== n2){ $("acE").innerHTML = '<span class="err">দুইবার একই পাসওয়ার্ড দিন</span>'; return; }
+  AUTH.passHash = await sha256(n1); saveAuth();
+  $("acE").innerHTML = '<span style="color:var(--accent)">✅ পাসওয়ার্ড বদলানো হয়েছে</span>';
+};
+window.changeEmail = () => {
+  const e = $("acEmail").value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){ alert("সঠিক ইমেইল দিন"); return; }
+  AUTH.email = e; saveAuth(); alert("ইমেইল বদলানো হয়েছে ✅ — পরেরবার এই ইমেইল দিয়ে লগইন করবেন"); render();
+};
+window.sendPhoneCode = async () => {
+  const ph = $("acPhone").value.trim();
+  if(!/^01[3-9]\d{8}$/.test(ph)){ $("acPhoneE").innerHTML = '<span class="err">সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)</span>'; return; }
+  const code = String(Math.floor(100000 + Math.random()*900000));
+  AUTH.phone = ph; AUTH.phoneVerified = false;
+  AUTH.verifyCodeHash = await sha256(code);
+  AUTH.verifyExpires = Date.now() + 10*60*1000;
+  saveAuth();
+  window.open(wa(ph, "STI Electrics প্যানেল ভেরিফিকেশন কোড: " + code + " (১০ মিনিটের মধ্যে ব্যবহার করুন)"), "_blank");
+  $("acPhoneE").innerHTML = '<span style="color:var(--accent)">📲 কোড WhatsApp-এ পাঠানো হয়েছে — কোডটি উপরে বসিয়ে ভেরিফাই করুন</span>';
+};
+window.verifyPhoneCode = async () => {
+  if(!AUTH.verifyCodeHash || Date.now() > AUTH.verifyExpires){ $("acPhoneE").innerHTML = '<span class="err">কোডের মেয়াদ শেষ — আবার পাঠান</span>'; return; }
+  const h = await sha256($("acCode").value.trim());
+  if(h !== AUTH.verifyCodeHash){ $("acPhoneE").innerHTML = '<span class="err">ভুল কোড</span>'; return; }
+  AUTH.phoneVerified = true; AUTH.verifyCodeHash = ""; AUTH.verifyExpires = 0;
+  saveAuth();
+  $("acPhoneE").innerHTML = '<span style="color:var(--accent)">✅ ফোন ভেরিফায়েড — এখন এই নম্বর দিয়েও লগইন করা যাবে</span>';
+  render();
+};
+window.exportData = () => {
+  const b = new Blob([JSON.stringify(DB, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = "sti-shop-backup.json"; a.click();
+};
+$("themeBtn").onclick = () => { S.dark = !S.dark; localStorage.setItem(KEY+"_dark", S.dark?"1":"0"); render(); };
 render();
-syncFromSheets();
+if(loggedIn) syncFromSheets();
 </script>
 </body>
 </html>
