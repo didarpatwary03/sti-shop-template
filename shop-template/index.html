@@ -110,8 +110,10 @@ let sheetsMode = "offline";
 
 /* ---- Sheets: READ products/settings/announcements/due/orders, POST own order only ---- */
 const sheetsGet = async (action, extra) => {
-  const u = WEBAPP_URL + "?action=" + action + (extra ? "&" + extra : "");
-  const res = await fetch(u, { signal: AbortSignal.timeout(15000) });
+  /* FIX 2026-12-17 — stale list: unique ?t= timestamp + cache:"no-store" on
+     every Sheets GET, so a reload can never serve the cached product list. */
+  const u = WEBAPP_URL + "?action=" + action + "&t=" + Date.now() + (extra ? "&" + extra : "");
+  const res = await fetch(u, { cache:"no-store", signal: AbortSignal.timeout(15000) });
   if(!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 };
@@ -147,7 +149,7 @@ async function syncMySheetData(){
 function updateBadge(){ const b = $("sheetsBadge"); if(!b) return;
   b.textContent = sheetsMode === "connected" ? "🟢 Sheets-এ সংযুক্ত" : "⚪ অফলাইন — শুধু এই ফোনে"; }
 async function sheetsPostOrder(order){
-  const res = await fetch(WEBAPP_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+  const res = await fetch(WEBAPP_URL, { method:"POST", cache:"no-store", headers:{"Content-Type":"text/plain;charset=utf-8"},
     body: JSON.stringify({ action:"addOrder", order }) });
   const d = await res.json().catch(()=>({}));
   if(!d || d.error) throw new Error((d && d.error) || "Sheet-এ পৌঁছায়নি");

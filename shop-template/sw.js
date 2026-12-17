@@ -12,7 +12,11 @@ self.addEventListener('fetch', (e) => {
   if(e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   // Never cache Sheets Web App calls — always go to the network for live data.
-  if(url.hostname.indexOf('script.google.com') >= 0 || url.hostname.indexOf('script.googleusercontent.com') >= 0) return;
+  // FIX 2026-12-17: bypass also covers the redirect host, any /macros/ URL and
+  // any ?action= Sheets call, and the early return means no respondWith() and
+  // therefore no caches.put() can ever store a Sheets response.
+  if(url.hostname.indexOf('script.google') >= 0 || url.hostname.indexOf('googleusercontent.com') >= 0
+     || url.pathname.indexOf('/macros/') >= 0 || url.search.indexOf('action=') >= 0) return;
   e.respondWith(
     caches.match(e.request).then((cached) => {
       const net = fetch(e.request).then((res) => {

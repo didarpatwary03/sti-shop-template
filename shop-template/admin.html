@@ -103,6 +103,21 @@ function seed(){
     seq:{cat:5, prod:14, cust:1, ord:1, pay:1, ann:1} };
 }
 let DB; try { DB = JSON.parse(localStorage.getItem(SHOP_KEY)) || seed(); } catch(e){ DB = seed(); }
+/* FIX 2026-12-17 — Announcements tab: DB saved by the OLD shop (same
+   localStorage key sti_shop_v2) has NO announcements array and NO seq.ann.
+   viewAnnounce() did DB.announcements.length on undefined -> TypeError,
+   render() aborted before innerHTML was set, so the tab looked dead while
+   every other tab (which never touches announcements) worked. Normalise
+   any old stored DB to the v2 shape, and keep it normalised after syncs. */
+function normalizeDB(){
+  if(!DB || typeof DB !== "object") DB = seed();
+  if(!DB.settings || typeof DB.settings !== "object") DB.settings = seed().settings;
+  ["categories","products","customers","orders","payments","announcements"].forEach(k => { if(!Array.isArray(DB[k])) DB[k] = []; });
+  if(!DB.seq || typeof DB.seq !== "object") DB.seq = {};
+  ["cat","prod","cust","ord","pay","ann"].forEach(k => { if(typeof DB.seq[k] !== "number" || isNaN(DB.seq[k])) DB.seq[k] = 1; });
+  DB.seq.ann = Math.max(DB.seq.ann, DB.announcements.length + 1);
+}
+normalizeDB();
 const save = () => localStorage.setItem(SHOP_KEY, JSON.stringify(DB));
 let S = { tab:"dashboard", dark: localStorage.getItem(KEY+"_dark")==="1", showProdForm:false, editProdId:null, editAnnId:null };
 let sheetsMode = "offline";
@@ -110,13 +125,15 @@ let sheetsUrl = WEBAPP_URL;
 
 /* ---- Sheets calls (panel only) ---- */
 async function sheetsGet(action, extra){
-  const u = sheetsUrl + "?action=" + action + (extra ? "&" + extra : "");
-  const res = await fetch(u, { signal: AbortSignal.timeout(15000) });
+  /* FIX 2026-12-17 — stale list: every Sheets GET gets a unique ?t= timestamp
+     and cache:"no-store", so a reload can never serve the cached 15-product list. */
+  const u = sheetsUrl + "?action=" + action + "&t=" + Date.now() + (extra ? "&" + extra : "");
+  const res = await fetch(u, { cache:"no-store", signal: AbortSignal.timeout(15000) });
   if(!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 }
 async function sheetsPost(body){
-  const res = await fetch(sheetsUrl, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body) });
+  const res = await fetch(sheetsUrl, { method:"POST", cache:"no-store", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body) });
   const d = await res.json().catch(()=>({}));
   if(!d || d.error) throw new Error((d && d.error) || "Sheet-এ পৌঁছায়নি");
   return d;
@@ -135,7 +152,8 @@ async function syncFromSheets(){
         img:"", desc:"", active:String(r.status||"").toLowerCase().indexOf("out")<0 ? 1 : 0 }));
       save();
     }
-    try { const ann = await sheetsGet("announcements"); if(Array.isArray(ann)) { DB.announcements = ann; save(); } } catch(e){}
+    try { const ann = await sheetsGet("announcements"); if(Array.isArray(ann)) { DB.announcements = ann; } } catch(e){}
+    normalizeDB(); save();
     sheetsMode = "connected";
   } catch(e){ sheetsMode = "offline"; }
   updateBadge(); render();
@@ -208,18 +226,23 @@ function render(){
   const tabs = [["dashboard","📊 ড্যাশবোর্ড"],["products","📦 প্রোডাক্ট"],["orders","📋 অর্ডার"],["customers","👥 কাস্টমার"],["dues","💰 বাকি খাতা"],["payments","💳 পেমেন্ট যাচাই"],["announce","📢 ঘোষণা"],["settings","⚙️ সেটিংস"]];
   let h = '<div class="chips">' + tabs.map(([k,l]) => '<button class="chip '+(S.tab===k?"on":"")+'" onclick="goTab(\''+k+'\')">'+l+"</button>").join("")
     + '<button class="chip" onclick="panelLogout()">🚪 লগআউট</button></div>';
-  if(S.tab==="dashboard") h += viewDashboard();
-  else if(S.tab==="products") h += viewProducts();
-  else if(S.tab==="orders") h += viewOrders();
-  else if(S.tab==="customers") h += viewCustomers();
-  else if(S.tab==="dues") h += viewDues();
-  else if(S.tab==="payments") h += viewPayments();
-  else if(S.tab==="announce") h += viewAnnounce();
-  else h += viewSettings();
+  /* FIX 2026-12-17 — a throwing view used to abort render() before innerHTML
+     was set, leaving the previous tab on screen (the Announcements symptom).
+     Now a failing view shows an error card instead of freezing the tab. */
+  try {
+    if(S.tab==="dashboard") h += viewDashboard();
+    else if(S.tab==="products") h += viewProducts();
+    else if(S.tab==="orders") h += viewOrders();
+    else if(S.tab==="customers") h += viewCustomers();
+    else if(S.tab==="dues") h += viewDues();
+    else if(S.tab==="payments") h += viewPayments();
+    else if(S.tab==="announce") h += viewAnnounce();
+    else h += viewSettings();
+  } catch(e){ console.error("view failed:", S.tab, e); h += '<div class="card"><b>⚠️ এই ট্যাবটি দেখাতে সমস্যা হয়েছে</b><p class="muted">' + esc(e.message||"অজানা কারণ") + '</p><p class="muted">পেজটি রিলোড করে আবার চেষ্টা করুন।</p></div>'; }
   a.innerHTML = h;
   bindPhotoInputs();
 }
-window.goTab = t => { S.tab = t; S.showProdForm = false; S.editProdId = null; render(); };
+window.goTab = t => { S.tab = t; S.showProdForm = false; S.editProdId = null; S.editAnnId = null; render(); };
 
 function dueOf(cid){
   const bought = DB.orders.filter(o=>o.cust===cid && o.status!=="cancelled").reduce((s,o)=>s+o.total,0);
@@ -419,7 +442,8 @@ window.verifyPay = async (id, ok) => {
 
 /* ---- announcements ---- */
 function viewAnnounce(){
-  const edit = S.editAnnId ? DB.announcements.find(x => String(x.id) === String(S.editAnnId)) : null;
+  const list = Array.isArray(DB.announcements) ? DB.announcements : (DB.announcements = []);
+  const edit = S.editAnnId ? list.find(x => String(x.id) === String(S.editAnnId)) : null;
   let h = '<div class="card"><button class="btn" style="width:100%" onclick="newAnn()">➕ নতুন ঘোষণা লিখুন</button>'
   + '<p class="muted">ঘোষণা কাস্টমার দোকানের উপরে ব্যানার হিসেবে দেখাবে।</p></div>';
   if(S.editAnnId !== null){
@@ -430,7 +454,7 @@ function viewAnnounce(){
     + '<label><input type="checkbox" id="anActive" style="width:auto" '+(a.active?"checked":"")+'> চালু (দোকানে দেখাবে)</label>'
     + '<button class="btn" style="width:100%" onclick="saveAnn(\''+esc(String(a.id))+'\')">💾 সেভ করুন</button></div>';
   }
-  h += '<div class="card"><h3>ঘোষণার তালিকা</h3>' + (DB.announcements.length ? DB.announcements.map(a =>
+  h += '<div class="card"><h3>ঘোষণার তালিকা</h3>' + (list.length ? list.map(a =>
     '<div style="border-bottom:1px solid var(--border);padding:8px 0"><b>'+esc(a.title)+'</b> '+(a.active?'<span style="color:var(--accent)">● চালু</span>':'<span class="muted">○ বন্ধ</span>')+'<br><span class="muted">'+esc(a.message)+'</span><br>'
     + '<button class="ghost" onclick="editAnn(\''+esc(String(a.id))+'\')">এডিট</button> '
     + '<button class="danger" onclick="delAnn(\''+esc(String(a.id))+'\')">ডিলিট</button></div>').join("") : "কোনো ঘোষণা নেই।") + "</div>";
@@ -441,6 +465,8 @@ window.editAnn = id => { S.editAnnId = id; render(); };
 window.saveAnn = async (id) => {
   const a = { title:$("anTitle").value.trim(), message:$("anMsg").value.trim(), active:$("anActive").checked ? 1 : 0 };
   if(!a.title){ alert("শিরোনাম দিন"); return; }
+  if(!Array.isArray(DB.announcements)) DB.announcements = [];
+  if(!DB.seq || typeof DB.seq.ann !== "number") { if(!DB.seq) DB.seq = {}; DB.seq.ann = DB.announcements.length + 1; }
   let rec;
   if(id && id !== "new"){ rec = DB.announcements.find(x => String(x.id) === String(id)); if(rec) Object.assign(rec, a); }
   if(!rec){ rec = { id:"A"+(DB.seq.ann++), ...a }; DB.announcements.push(rec); }
@@ -449,6 +475,7 @@ window.saveAnn = async (id) => {
   S.editAnnId = null; render();
 };
 window.delAnn = async (id) => {
+  if(!Array.isArray(DB.announcements)) DB.announcements = [];
   const a = DB.announcements.find(x => String(x.id) === String(id)); if(!a) return;
   if(!confirm("এই ঘোষণাটি মুছবেন?\n" + a.title)) return;
   DB.announcements = DB.announcements.filter(x => String(x.id) !== String(id)); save();
